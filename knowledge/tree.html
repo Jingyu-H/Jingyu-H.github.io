@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识树 · Jingyu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#1b4137;background:#fdfdf9;font:14px system-ui,"Microsoft YaHei",sans-serif;overflow:hidden}
+header,footer,nav,section{display:flex;align-items:center;gap:10px}
+header,footer{padding:0 4%;justify-content:space-between}
+header{height:84px;border-bottom:1px solid #e2e8df}
+h1{font:600 23px Georgia,"Songti SC",serif;margin:0;letter-spacing:2px}
+small{font:11px Georgia;letter-spacing:2px;color:#547065}
+button{font:inherit;color:inherit;border:1px solid #d7e1d9;border-radius:9px;padding:9px 15px;cursor:pointer;background:white}
+button:hover{background:#e6efe9}
+#open{background:#214f43;color:white}
+#open:hover{background:#397360}
+main{height:calc(100dvh - 140px);background:radial-gradient(ellipse at 50% 78%,#eff5e999,transparent 65%)}
+#tree{display:block;touch-action:none;cursor:grab;user-select:none;width:100%;height:100%}
+#tree:active{cursor:grabbing}
+.edge,.point{transition:opacity .18s}
+.point{cursor:pointer;outline:none}
+.point:hover text,.point:focus text{font-weight:700;text-decoration:underline}
+footer{height:56px;border-top:1px solid #e2e8df;color:#557063;font-size:13px}
+footer button{padding:5px 10px;min-width:35px;font-size:15px}
+#source{font-size:12px;color:#61766b}
+#detail{position:absolute;top:97px;right:3%;padding:20px;line-height:1.75;width:min(340px,94%);background:#fffffff7;border:1px solid #dce6dd;box-shadow:0 12px 52px #22453714;border-radius:16px}
+#close{float:right;padding:2px 9px}
+#note{white-space:pre-wrap;overflow:auto;max-height:35vh;overflow-wrap:anywhere}
+#crumb{font-size:12px;color:#517366}
+@media(max-width:760px){small,#hint{display:none}nav,section{gap:5px}button{font-size:12px;padding:7px}h1{font-size:17px}header{height:66px}main{height:calc(100dvh - 122px)}#detail{top:75px}}
+</style>
+<header>
+<section>
+<svg width="31" height="39" viewBox="0 0 32 40" aria-hidden="true">
+<path d="M15 37 Q19 23 9 12 M16 29 Q17 17 27 11" fill="none" stroke="#284e38" stroke-width="2"/>
+<path d="M14 21 Q0 21 1 4 Q15 4 14 21" fill="#267c62"/><path d="M18 22 Q17 6 31 4 Q33 18 18 22" fill="#86a271"/>
+</svg>
+<h1>知识树</h1><small>JINGYU　/　KNOWLEDGE</small>
+</section>
+<nav><button id="fold">收起</button><button id="expand">展开全部</button><button id="open">打开 MD</button><input id="file" type="file" hidden accept=".md,.txt"></nav>
+</header>
+<main>
+<svg id="tree" aria-label="从下向上生长的知识树"><g id="world"></g></svg>
+<div hidden id="detail"><button id="close" aria-label="关闭">×</button><div id="crumb"></div><strong id="topic"></strong><div id="note"></div></div>
+</main>
+<footer>
+<span id="source"></span><span id="hint">点击枝干展开或收起　·　点击叶片查看笔记　·　拖动平移</span>
+<section><button id="minus" aria-label="缩小">−</button><button id="fit">全景</button><button id="plus" aria-label="放大">+</button></section>
+</footer>
+<script id="local" type="text/plain"># 我的知识树
+## 数学
+### 线性代数
+#### 特征值与特征向量
+#### 奇异值分解
+### 数学分析
+#### 傅里叶变换
+#### 偏微分方程
+## 物理
+### 量子力学
+#### 微扰理论
+#### 散射理论
+### 凝聚态物理
+#### 晶格振动
+#### 能带理论
+#### 费米面
+## 计算机科学
+### 机器学习
+#### 监督学习
+#### 神经网络
+### 文献分析
+#### TF-IDF
+#### 余弦相似度</script>
+<script>
+'use strict'
+const $=s=>document.getElementById(s), tree=$('tree'), world=$('world')
+const inks=['#257660','#376ba0','#ae582d','#8362a5','#9c546d','#77761f']
+let nodes=[],root,tx=0,ty=0,z=1,drag=null,version=0
+function load(text,name){
+  let chain=[],list=[]
+  for(const line of text.replace(/^\uFEFF/,'').split(/\r?\n/)){
+    const hit=line.match(/^(#{1,6})\s+(.+)/)
+    if(!hit){if(chain.length)chain.at(-1).body+=line+'\n';continue}
+    const level=hit[1].length
+    while(chain.length&&chain.at(-1).level>=level)chain.pop()
+    const p=chain.at(-1)
+    if(!p&&list.length)return alert('请用一个 # 总标题，分支从 ## 开始。')
+    const n={level,p,d:chain.length,label:hit[2].trim(),body:'',kids:[],id:list.length,
+      ink:!p?'#234b3e':p.d?p.ink:inks[p.kids.length%inks.length]}
+    p?.kids.push(n);chain.push(n);list.push(n)
+  }
+  if(!list.length)return alert('没有找到标题，请在 # 后面加空格。')
+  nodes=list;root=nodes[0];version++
+  $('source').textContent=name+' · '+(list.length-1)+' 个节点'
+  render()
+}
+function tag(parent,type,attrs,text){
+  const e=document.createElementNS(tree.namespaceURI,type)
+  for(const k in attrs)e.setAttribute(k,attrs[k])
+  if(text!=null)e.textContent=text
+  parent.append(e);return e
+}
+function path(g,d,fill,extra={}){return tag(g,'path',{d,fill,...extra})}
+function words(g,s,x,y,size,color,weight=500){
+  return tag(g,'text',{x,y,'font-size':size,fill:color,'font-weight':weight,'text-anchor':'middle',
+    stroke:'#fdfdf9','stroke-width':6,'paint-order':'stroke','stroke-linejoin':'round'},s)
+}
+function width(s,size){return Array.from(s).reduce((a,b)=>a+(b.charCodeAt(0)>255?1:.68)*size,0)}
+function leaf(g,x,y,angle,k,c,o){
+  const a=tag(g,'g',{transform:'translate('+x+' '+y+') rotate('+angle+') scale('+k+')'})
+  path(a,'M0 0 Q-19 -23 0 -48 Q19 -23 0 0',c,{opacity:o})
+  path(a,'M0 0 Q-2 -17 0 -39','none',{stroke:'white','stroke-width':1.15,opacity:.66})
+}
+function crown(g,c,id){
+  const tilt=id%2?1:-1
+  path(g,'M0 0 Q5 -24 -4 -44 M0 -6 Q-16 -24 -30 -20 M1 -8 Q17 -25 32 -20','none',{stroke:c,'stroke-width':2})
+  leaf(g,-13,-17,-64,.79,c,.78)
+  leaf(g,15,-18,56,.78,c,.58)
+  leaf(g,-3,-32,tilt*19,.79,c,.94)
+  leaf(g,0,-6,-105,.53,c,.44)
+  leaf(g,2,-8,105,.56,c,.82)
+}
+function highlight(n){
+  const lineage=new Set()
+  for(let a=n;a;a=a.p)lineage.add(a)
+  for(const v of nodes){
+    if(!v.group)continue
+    const alpha=!n||lineage.has(v)?1:.25
+    v.group.style.opacity=alpha
+    if(v.edge)v.edge.style.opacity=alpha
+  }
+}
+function activate(n){
+  if(n.kids.length){n.closed=!n.closed;render();return}
+  let parents=[]
+  for(let a=n.p;a;a=a.p)parents.unshift(a.label)
+  $('crumb').textContent=parents.join(' / ')
+  $('topic').textContent=n.label
+  $('note').textContent=n.body.trim()||'在 Markdown 中，标题下一行可以写下笔记。'
+  $('detail').hidden=false
+}
+function render(){
+  world.replaceChildren();$('detail').hidden=true
+  for(const n of nodes)n.group=n.edge=null
+  const visible=[]
+  function visit(n){
+    visible.push(n)
+    n.open=n.closed?[]:n.kids
+    n.size=n.d===0?23:n.d===1?21:n.kids.length?18:17
+    n.w=Math.max(138,width(n.label,n.size)+66)
+    n.span=Math.max(n.w,n.open.reduce((a,v)=>a+visit(v),0))
+    return n.span
+  }
+  const span=visit(root)
+  function arrange(n,x){
+    n.x=x
+    const edge=Math.pow(Math.abs(x)/(span/2),1.85)
+    n.y=n.d? -155-n.d*176+edge*(n.d*59)+Math.sin(n.id*3.74)*14:0
+    let left=x-n.open.reduce((a,k)=>a+k.span,0)/2
+    for(const k of n.open){arrange(k,left+k.span/2);left+=k.span}
+  }
+  arrange(root,0)
+  const bark='#574a3b'
+  path(world,'M-160 7 Q-43 6 -28 -26 Q-7 -80 -17 -161 Q-3 -191 17 -161 Q9 -76 31 -26 Q42 -3 160 7 Q54 5 12 3 Q8 5 0 8 Q-6 5 -18 4 Z',bark)
+  path(world,'M-69 5 Q-15 0 -9 -91 Q-9 -12 28 4 Q0 -3 -69 5','#92795a',{opacity:.62})
+  path(world,'M-222 9 Q0 5 222 9 Q0 12 -222 9','#b5b79f')
+  for(const n of visible.slice(1)){
+    const p=n.p,a=p.x,b=p===root?-151:p.y,X=n.x,Y=n.y
+    const t=n.d===1?16:n.d===2?7:3.5, u=n.d===1?9:n.d===2?4:1.8
+    const c=b+(Y-b)*.46,h=b+(Y-b)*.52
+    const A=a+(X-a)*.12,B=X-(X-a)*.05
+    const g=n.edge=tag(world,'g',{class:'edge'})
+    path(g,'M'+(a-t)+' '+(b+5)+' C'+(A-t)+' '+c+' '+(B-u)+' '+h+' '+(X-u)+' '+Y+' h'+(2*u)+' C'+(B+u)+' '+h+' '+(A+t)+' '+c+' '+(a+t)+' '+(b+5)+'Z',n.d===1?bark:n.ink)
+    if(n.d>1){
+      const side=n.id%2?1:-1
+      const mid=(a+3*A+3*B+X)/8,yy=(b+3*c+3*h+Y)/8
+      leaf(g,mid,yy,side*61,.65,n.ink,.45)
+      leaf(g,mid,yy,-side*50,.45,n.ink,.73)
+    }
+  }
+  for(const n of visible){
+    const g=n.group=tag(world,'g',{transform:'translate('+n.x+' '+n.y+')',class:'point',tabindex:0,role:'button','aria-label':n.label})
+    if(n.kids.length)g.setAttribute('aria-expanded',String(!n.closed))
+    if(n===root){
+      words(g,n.label,0,46,24,n.ink,650)
+    }else if(n.kids.length){
+      const w=width(n.label,n.size)+50
+      tag(g,'rect',{x:-w/2,y:-21,width:w,height:42,rx:21,fill:'#fdfdf9',stroke:n.ink,'stroke-width':1.6})
+      words(g,n.label,-10,7,n.size,n.ink,650)
+      words(g,n.closed?'+':'−',w/2-18,6,18,n.ink)
+    }else{
+      crown(g,n.ink,n.id)
+      words(g,n.label,0,-84,n.size,'#213d35',550)
+    }
+    g.onmouseenter=g.onfocus=()=>highlight(n)
+    g.onmouseleave=g.onblur=()=>highlight(null)
+    g.onclick=()=>activate(n)
+    g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();activate(n)}}
+  }
+  fit()
+}
+function move(){world.setAttribute('transform','translate('+tx+' '+ty+') scale('+z+')')}
+function fit(){
+  const b=world.getBBox()
+  z=Math.min(1.7,(tree.clientWidth-32)/(b.width+36),(tree.clientHeight-34)/(b.height+26))
+  tx=tree.clientWidth/2-(b.x+b.width/2)*z;ty=tree.clientHeight/2-(b.y+b.height/2)*z;move()
+}
+function zoom(f,x=tree.clientWidth/2,y=tree.clientHeight/2){
+  const a=Math.min(5,Math.max(.005,z*f))
+  tx=x-(x-tx)*a/z;ty=y-(y-ty)*a/z;z=a;move()
+}
+tree.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.13:1/1.13,e.clientX,e.clientY-tree.getBoundingClientRect().top)}
+tree.onpointerdown=e=>{if(!e.target.closest('.point')){tree.setPointerCapture(e.pointerId);drag=[e.clientX-tx,e.clientY-ty]}}
+tree.onpointermove=e=>{if(drag){tx=e.clientX-drag[0];ty=e.clientY-drag[1];move()}}
+tree.onlostpointercapture=()=>drag=null
+$('expand').onclick=()=>{nodes.forEach(n=>n.closed=false);render()}
+$('fold').onclick=()=>{nodes.forEach(n=>n.closed=n!==root);render()}
+$('open').onclick=()=>$('file').click()
+$('file').onchange=async e=>{const f=e.target.files[0];if(f){load(await f.text(),f.name);e.target.value=''}}
+$('close').onclick=()=>$('detail').hidden=true
+$('minus').onclick=()=>zoom(.8);$('plus').onclick=()=>zoom(1.25);$('fit').onclick=fit
+window.onresize=fit
+load($('local').textContent,'本地示例')
+if(/^https?:$/.test(location.protocol)){
+  fetch('./knowledge.md',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()})
+    .then(t=>{if(version===1)load(t,'knowledge.md')})
+    .catch(()=>{if(version===1)$('source').textContent='当前为示例，请打开 MD'})
+}
+</script>
+</html>

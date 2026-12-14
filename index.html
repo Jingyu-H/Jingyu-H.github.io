@@ -102,6 +102,7 @@
         /* ===== 右侧主内容 ===== */
         .main {
             flex: 1;
+            min-width: 0;
             background: #fff;
             padding: 40px 48px;
         }
@@ -109,11 +110,13 @@
         /* 导航标签 */
         .nav-tabs {
             display: flex;
+            flex-wrap: wrap;
             gap: 0;
             border-bottom: 2px solid #e8e8e8;
             margin-bottom: 32px;
         }
         .nav-tabs a {
+            white-space: nowrap;
             padding: 10px 20px;
             text-decoration: none;
             color: #666;
@@ -132,6 +135,25 @@
         /* 页面区块 */
         .page { display: none; }
         .page.active { display: block; }
+
+        /* 知识树保留个人侧栏，右侧画布填满导航下方的空间。 */
+        body.knowledge-open .wrapper { max-width: 1680px; }
+        body.knowledge-open .main {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: clamp(8px, 2vw, 24px);
+        }
+        body.knowledge-open .nav-tabs { margin-bottom: 16px; }
+        #knowledge.active { display: flex; flex: 1; }
+        #knowledge-frame {
+            display: block;
+            width: 100%;
+            min-height: 460px;
+            border: 0;
+            border-radius: 8px;
+        }
 
         /* ===== daily arXiv 宽屏模式 ===== */
         body.arxiv-wide .wrapper {
@@ -298,7 +320,7 @@
             <a href="#" onclick="showPage('autherlinker', this, event)">autherlinker</a>
             <a href="#" onclick="showPage('journaltaste', this, event)">journaltaste</a>
             <a href="#" onclick="showPage('daily-arxiv', this, event)">Daily arXiv</a>
-            <a href="./knowledge/index.html" target="_blank" rel="noopener">Knowledge</a>
+            <a href="#knowledge" onclick="showPage('knowledge', this, event)">Knowledge</a>
         </div>
 
         <!-- ====== About 页面 ====== -->
@@ -403,6 +425,11 @@
             ></iframe>
         </div>
 
+        <div id="knowledge" class="page">
+            <iframe id="knowledge-frame" title="个人知识树"
+                    data-src="./knowledge/tree.html"></iframe>
+        </div>
+
     </div>
 </div>
 
@@ -422,6 +449,13 @@ function showPage(pageId, clickedTab, event) {
     }
 
     document.body.classList.toggle('arxiv-wide', pageId === 'daily-arxiv');
+    document.body.classList.toggle('knowledge-open', pageId === 'knowledge');
+
+    // 首次可见时再加载，避免在隐藏区域计算树的尺寸。
+    if (pageId === 'knowledge') {
+        const frame = document.getElementById('knowledge-frame');
+        if (!frame.hasAttribute('src')) frame.src = frame.dataset.src;
+    }
 }
 </script>
 
