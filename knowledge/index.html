@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识树 · Jingyu</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182c43;font:14px "Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden}
+header,footer,nav{display:flex;align-items:center;gap:10px}
+header,footer{padding:0 4%;height:76px;background:white;border-bottom:1px solid #e6ebf1}
+h1{font-size:21px;letter-spacing:1px}small{font-size:11px;letter-spacing:2px;color:#64758a}
+nav{margin-left:auto;gap:5px}
+button,label{font:inherit;border:1px solid #dae2eb;background:white;padding:8px 13px;border-radius:8px;cursor:pointer;color:inherit}
+button:hover,label:hover{background:#edf5fa}
+label{background:#19344d;color:white}label:hover{background:#325875}
+main{height:calc(100dvh - 124px);background:radial-gradient(#dae3eb .8px,transparent 1px) center/21px 21px}
+#map{width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+#map:active{cursor:grabbing}
+.branch{cursor:pointer;outline:none}.branch:hover rect,.branch:focus rect{stroke-width:2;stroke:currentColor}
+footer{border-top:1px solid #e6ebf1;height:48px;color:#62748a;font-size:13px}
+aside{position:absolute;bottom:69px;left:3%;display:flex;flex-direction:column;box-shadow:0 3px 15px #17314910;border-radius:12px;background:white}
+aside button{font-size:20px;width:42px;padding:7px}
+#info{margin-left:auto}
+@media(max-width:680px){small,footer span{display:none}header{gap:5px}h1{font-size:16px}button,label{padding:7px;font-size:12px}#info{margin:auto}}
+</style>
+<header>
+<svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true"><path d="M5 16H14V5H25M14 16H25M14 16V27H25" fill="none" stroke="#8594a7" stroke-width="2"/><circle cx="5" cy="16" r="5" fill="#19344d"/><circle cx="25" cy="5" r="4" fill="#138479"/><circle cx="25" cy="16" r="4" fill="#575cc6"/><circle cx="25" cy="27" r="4" fill="#c16a31"/></svg>
+<h1>知识树</h1><small>JINGYU / KNOWLEDGE</small>
+<nav><button id="less">收起</button><button id="more">展开全部</button><label>打开 MD<input type="file" hidden accept=".md,.txt" id="file"></label></nav>
+</header>
+<main><svg id="map" aria-label="可展开的知识树"><g id="world"></g></svg></main>
+<aside><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="缩小">−</button><button id="fit" aria-label="适应窗口" title="适应窗口">⛶</button></aside>
+<footer><span>点击分支展开或收起　·　拖动平移　·　滚轮缩放</span><output id="info"></output></footer>
+<script type="text/plain" id="sample"># 我的知识树
+## 数学
+### 线性代数
+#### 特征值与特征向量
+#### 奇异值分解
+### 数学分析
+#### 傅里叶变换
+#### 偏微分方程
+## 物理
+### 量子力学
+#### 微扰理论
+#### 散射理论
+### 凝聚态物理
+#### 晶格振动
+#### 能带理论
+#### 费米面
+## 计算机科学
+### 机器学习
+#### 监督学习
+#### 神经网络
+### 文献分析
+#### TF-IDF
+#### 余弦相似度</script>
+<script>
+const el=id=>document.getElementById(id), map=el('map'), world=el('world')
+const colors=['#087f76','#5855bf','#b75c21','#2f69ad','#b33b72']
+let root,all=[],scale=1,x=0,y=0,drag,source
+function load(text,name){
+  const list=[],stack=[]
+  for(const line of text.split(/\r?\n/)){
+    const m=line.match(/^(#{1,6})\s+(.+)/)
+    if(!m)continue
+    const level=m[1].length
+    while(stack.length && stack.at(-1).level>=level)stack.pop()
+    const parent=stack.at(-1)
+    if(!parent && list.length) return alert('请只保留一个一级标题')
+    const n={level,label:m[2].trim(),kids:[],depth:stack.length,color:parent?.depth?parent.color:parent?colors[parent.kids.length%colors.length]:'#19344d'}
+    parent?.kids.push(n)
+    stack.push(n); list.push(n)
+  }
+  if(!list.length)return alert('请使用 # 空格 标题 的格式')
+  root=list[0];all=list;source=name;draw()
+}
+function svg(parent,tag,attrs){
+  const e=document.createElementNS(map.namespaceURI,tag)
+  for(const k in attrs)e.setAttribute(k,attrs[k])
+  parent.append(e);return e
+}
+function transform(){world.setAttribute('transform','translate('+x+' '+y+') scale('+scale+')')}
+function fit(){
+  const b=world.getBBox()
+  scale=Math.min(1.45,(map.clientWidth-40)/b.width,(map.clientHeight-44)/b.height)
+  x=(map.clientWidth-b.width*scale)/2-b.x*scale;y=(map.clientHeight-b.height*scale)/2-b.y*scale
+  transform()
+}
+function draw(){
+  world.replaceChildren()
+  let row=0
+  const sizes=[],visible=[]
+  function place(n){
+    visible.push(n)
+    const d=n.depth
+    n.w=48+Array.from(n.label).reduce((s,c)=>s+(c.charCodeAt(0)>255?18:11),0)
+    sizes[d]=Math.max(sizes[d]||0,n.w)
+    if(n.kids.length&&!n.closed){
+      n.kids.forEach(place)
+      n.y=(n.kids[0].y+n.kids.at(-1).y)/2
+      row+=d===1?18:9
+    }else{n.y=row;row+=41}
+  }
+  place(root)
+  for(const n of visible){
+    const d=n.depth,c=n.color
+    n.x=sizes.slice(0,d).reduce((a,v)=>a+v+78,0)
+    if(!n.closed)for(const child of n.kids){
+      const a=n.x+n.w,b=n.x+sizes[d]+78,h=(a+b)/2
+      svg(world,'path',{d:'M'+a+' '+n.y+' C'+h+' '+n.y+' '+h+' '+child.y+' '+b+' '+child.y,stroke:child.color,'stroke-width':d?1.65:2.7,opacity:.65,fill:'none'})
+    }
+    const group=svg(world,'g',{transform:'translate('+n.x+' '+n.y+')',color:c})
+    const height=d===0?50:d===1?43:32
+    svg(group,'rect',{y:-height/2,width:n.w,height,rx:height/2,fill:d===0?c:d===1?c+'15':'white',stroke:d===0?c:d===1?c+'66':d===2?c+'33':'none'})
+    if(d>1)svg(group,'circle',{cx:3,r:3.5,fill:c})
+    svg(group,'text',{x:16,y:5.5,fill:d===0?'white':d<=1?c:'#25394d','font-size':d===0?18:d===1?17:15,'font-weight':d<3?600:400}).textContent=n.label
+    if(n.kids.length){
+      group.setAttribute('class','branch');group.setAttribute('tabindex',0)
+      group.setAttribute('role','button');group.setAttribute('aria-expanded',!n.closed)
+      svg(group,'text',{x:n.w-22,y:5,fill:d?c:'white','font-size':17}).textContent=n.closed?'+':'−'
+      group.onclick=()=>{n.closed=!n.closed;draw()}
+      group.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();group.onclick()}}
+    }
+  }
+  el('info').textContent=source+'　·　'+root.kids.length+' 个分支　·　'+(all.length-1)+' 个节点'
+  fit()
+}
+function zoom(f,a=map.clientWidth/2,b=map.clientHeight/2){
+  const next=Math.max(.04,Math.min(5,scale*f))
+  x=a-(a-x)*next/scale;y=b-(b-y)*next/scale;scale=next;transform()
+}
+map.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY-map.getBoundingClientRect().top)}
+map.onpointerdown=e=>{if(!e.target.closest('.branch')){map.setPointerCapture(e.pointerId);drag=[e.clientX-x,e.clientY-y]}}
+map.onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1];transform()}}
+map.onlostpointercapture=()=>drag=null
+el('more').onclick=()=>{all.forEach(n=>n.closed=false);draw()}
+el('less').onclick=()=>{all.forEach(n=>n.closed=n!==root);draw()}
+el('fit').onclick=fit;el('plus').onclick=()=>zoom(1.25);el('minus').onclick=()=>zoom(.8)
+el('file').onchange=async e=>{const f=e.target.files[0];if(f){load(await f.text(),f.name);e.target.value=''}}
+window.onresize=fit
+load(el('sample').textContent,'本地示例')
+if(location.protocol!=='file:')fetch('knowledge.md',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(s=>load(s,'knowledge.md')).catch(()=>el('info').textContent='未加载 knowledge.md，当前为示例')
+</script>
+</html>
