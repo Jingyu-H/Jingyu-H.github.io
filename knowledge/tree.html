@@ -29,6 +29,21 @@ footer button{padding:5px 10px;min-width:35px;font-size:15px}
 #note{white-space:pre-wrap;overflow:auto;max-height:35vh;overflow-wrap:anywhere}
 #crumb{font-size:12px;color:#517366}
 @media(max-width:760px){small,#hint{display:none}nav,section{gap:5px}button{font-size:12px;padding:7px}h1{font-size:17px}header{height:66px}main{height:calc(100dvh - 122px)}#detail{top:75px}}
+dialog{width:min(440px,94vw);border:1px solid #dae6df;border-radius:20px;padding:22px;color:inherit;box-shadow:0 16px 64px #12352730}
+dialog::backdrop{background:#102d2840;backdrop-filter:blur(3px)}
+dialog h2{margin:0 0 16px;font-size:19px}
+dialog label{display:block;margin:14px 0}
+dialog input,dialog textarea{font:inherit;color:inherit;border:1px solid #bed2c8;border-radius:9px;padding:10px;display:block;width:100%;margin-top:6px;resize:vertical}
+dialog section{flex-wrap:wrap;gap:6px;margin-top:16px}
+dialog button{padding:8px 12px}
+button:disabled{opacity:.45;cursor:default}
+#apply,#save{background:#205642;color:white}
+#apply{margin-left:auto}
+#remove{color:#a43d29}
+#note a{color:#246e59}
+.drop{filter:drop-shadow(0 0 6px #45c58b)}
+@media(max-width:980px){small{display:none}}
+@media(max-width:620px){body.edit header{height:102px;flex-wrap:wrap;justify-content:center;gap:0}body.edit main{height:calc(100dvh - 158px)}body.edit nav{flex-wrap:wrap;justify-content:center}footer{gap:3px;padding:0 8px}}
 </style>
 <header>
 <section>
@@ -38,8 +53,17 @@ footer button{padding:5px 10px;min-width:35px;font-size:15px}
 </svg>
 <h1>知识树</h1><small>JINGYU　/　KNOWLEDGE</small>
 </section>
-<nav><button id="fold">收起</button><button id="expand">展开全部</button><button id="open">打开 MD</button><input id="file" type="file" hidden accept=".md,.txt"></nav>
+<nav><button id="fold">收起</button><button id="expand">展开全部</button><button hidden id="open">打开 MD</button><input id="file" type="file" hidden accept=".md"><button hidden id="undo">撤销</button><button hidden id="save">保存 MD</button></nav>
 </header>
+<dialog id="editor">
+<form id="editForm">
+<h2 id="heading">编辑节点</h2>
+<label>名称<input id="name" required autocomplete="off"></label>
+<label>笔记与文献链接<textarea id="body" rows="5" placeholder="可粘贴 https:// 链接"></textarea></label>
+<section id="tools"><button type="button" id="child">＋ 子节点</button><button type="button" id="sibling">＋ 同级</button><button type="button" id="remove">删除分支</button></section>
+<section><button type="button" id="cancel">取消</button><button id="apply">应用</button></section>
+</form>
+</dialog>
 <main>
 <svg id="tree" aria-label="从下向上生长的知识树"><g id="world"></g></svg>
 <div hidden id="detail"><button id="close" aria-label="关闭">×</button><div id="crumb"></div><strong id="topic"></strong><div id="note"></div></div>
@@ -49,38 +73,24 @@ footer button{padding:5px 10px;min-width:35px;font-size:15px}
 <section><button id="minus" aria-label="缩小">−</button><button id="fit">全景</button><button id="plus" aria-label="放大">+</button></section>
 </footer>
 <script id="local" type="text/plain"># 我的知识树
-## 数学
-### 线性代数
-#### 特征值与特征向量
-#### 奇异值分解
-### 数学分析
-#### 傅里叶变换
-#### 偏微分方程
-## 物理
-### 量子力学
-#### 微扰理论
-#### 散射理论
-### 凝聚态物理
-#### 晶格振动
-#### 能带理论
-#### 费米面
-## 计算机科学
-### 机器学习
-#### 监督学习
-#### 神经网络
-### 文献分析
-#### TF-IDF
-#### 余弦相似度</script>
+## 请打开 knowledge.md</script>
 <script>
 'use strict'
 const $=s=>document.getElementById(s), tree=$('tree'), world=$('world')
 const inks=['#257660','#376ba0','#ae582d','#8362a5','#9c546d','#77761f']
 let nodes=[],root,tx=0,ty=0,z=1,drag=null,version=0
+const offline=location.protocol==='file:', local=offline&&window.top===window
+let handle,original='',baseline='',historyList=[],busy=false,loaded=false,clickTimer
 function load(text,name){
   let chain=[],list=[]
-  for(const line of text.replace(/^\uFEFF/,'').split(/\r?\n/)){
+  for(let line of text.replace(/^\uFEFF/,'').replace(/\r?\n$/,'').split(/\r?\n/)){
+    line=line.replace(/^#\s+\\(#{1,6})\s+/,'$1 ')
     const hit=line.match(/^(#{1,6})\s+(.+)/)
-    if(!hit){if(chain.length)chain.at(-1).body+=line+'\n';continue}
+    if(!hit){
+      if(chain.length)chain.at(-1).body+=line+'\n'
+      else if(line.trim())return alert('文件应以 # 总标题开头。')
+      continue
+    }
     const level=hit[1].length
     while(chain.length&&chain.at(-1).level>=level)chain.pop()
     const p=chain.at(-1)
@@ -93,6 +103,7 @@ function load(text,name){
   nodes=list;root=nodes[0];version++
   $('source').textContent=name+' · '+(list.length-1)+' 个节点'
   render()
+  return true
 }
 function tag(parent,type,attrs,text){
   const e=document.createElementNS(tree.namespaceURI,type)
@@ -131,12 +142,19 @@ function highlight(n){
   }
 }
 function activate(n){
-  if(n.kids.length){n.closed=!n.closed;render();return}
+  if(n.kids.length){n.closed=!n.closed;render();if(!n.body.trim())return}
   let parents=[]
   for(let a=n.p;a;a=a.p)parents.unshift(a.label)
   $('crumb').textContent=parents.join(' / ')
   $('topic').textContent=n.label
-  $('note').textContent=n.body.trim()||'在 Markdown 中，标题下一行可以写下笔记。'
+  $('note').replaceChildren()
+  for(const s of (n.body.trim()||'暂无笔记').split(/(https?:\/\/[^\s<>]+)/g)){
+    if(!/^https?:\/\//.test(s))$('note').append(s)
+    else{
+      const a=document.createElement('a')
+      a.href=s;a.rel='noopener noreferrer';a.target='_blank';a.textContent=s;$('note').append(a)
+    }
+  }
   $('detail').hidden=false
 }
 function render(){
@@ -195,6 +213,7 @@ function render(){
     g.onmouseenter=g.onfocus=()=>highlight(n)
     g.onmouseleave=g.onblur=()=>highlight(null)
     g.onclick=()=>activate(n)
+    if(local)bindEdit(g,n)
     g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();activate(n)}}
   }
   fit()
@@ -215,16 +234,163 @@ tree.onpointermove=e=>{if(drag){tx=e.clientX-drag[0];ty=e.clientY-drag[1];move()
 tree.onlostpointercapture=()=>drag=null
 $('expand').onclick=()=>{nodes.forEach(n=>n.closed=false);render()}
 $('fold').onclick=()=>{nodes.forEach(n=>n.closed=n!==root);render()}
-$('open').onclick=()=>$('file').click()
-$('file').onchange=async e=>{const f=e.target.files[0];if(f){load(await f.text(),f.name);e.target.value=''}}
+const hint='右键或双击编辑 · 拖动节点调整归属 · Ctrl+Z 撤销'
+const dlg=$('editor')
+function markdown(n=root,d=1){
+  return '#'.repeat(d)+' '+n.label+'\n'+n.body+n.kids.map(k=>markdown(k,d+1)).join('')
+}
+function dirty(){return loaded&&markdown()!==baseline}
+function status(msg){
+  $('undo').disabled=busy||!historyList.length
+  $('save').disabled=busy||!loaded
+  $('open').disabled=busy
+  $('source').textContent=msg||((dirty()?'● 未保存':'knowledge.md')+' · '+(nodes.length-1)+' 个节点')
+}
+function change(fn){
+  if(!local||busy||!loaded)return
+  clearTimeout(clickTimer)
+  const before=markdown()
+  fn()
+  const after=markdown()
+  if(before===after)return
+  historyList.push(before)
+  if(historyList.length>80)historyList.shift()
+  load(after,'knowledge.md');status()
+}
+function edit(n,mode='edit'){
+  clearTimeout(clickTimer)
+  if(busy)return
+  if(!loaded)return $('open').click()
+  const adding=mode!=='edit',parent=mode==='child'?n:n.p
+  $('heading').textContent=adding?'添加到「'+parent.label+'」':'编辑节点'
+  $('name').value=adding?'':n.label
+  $('body').value=adding?'':n.body.replace(/\n$/,'')
+  $('tools').style.display=adding?'none':'flex'
+  $('child').disabled=n.d>=5
+  $('sibling').disabled=$('remove').disabled=!n.p
+  const add=kind=>{
+    if(($('name').value!==n.label||$('body').value!==n.body.replace(/\n$/,''))&&!confirm('放弃尚未应用的输入？'))return
+    edit(n,kind)
+  }
+  $('child').onclick=()=>add('child')
+  $('sibling').onclick=()=>add('sibling')
+  $('remove').onclick=()=>{
+    if(!n.p||!confirm('删除「'+n.label+'」及所有子节点？'))return
+    dlg.close();change(()=>n.p.kids.splice(n.p.kids.indexOf(n),1))
+  }
+  $('editForm').onsubmit=e=>{
+    e.preventDefault()
+    const label=$('name').value.trim(),note=$('body').value
+    if(!label||/^\\#{1,6}\s/.test(label)||/^#{1,6}\s/m.test(note))return alert('请填写名称，笔记中请勿另起 Markdown 标题。')
+    const body=note?note+'\n':''
+    dlg.close()
+    change(()=>{
+      if(!adding){n.label=label;n.body=body}
+      else parent.kids.splice(mode==='child'?parent.kids.length:parent.kids.indexOf(n)+1,0,{label,body,kids:[]})
+    })
+  }
+  if(!dlg.open)dlg.showModal()
+  $('name').focus();$('name').select()
+}
+function reparent(n,p){
+  if(!n.p||!p||p===n.p)return
+  for(let v=p;v;v=v.p)if(v===n)return
+  const depth=a=>1+Math.max(0,...a.kids.map(depth))
+  if(p.d+depth(n)>5)return alert('最多支持六级标题。')
+  change(()=>{n.p.kids.splice(n.p.kids.indexOf(n),1);p.kids.push(n)})
+}
+function bindEdit(g,n){
+  g.nodeRef=n
+  g.oncontextmenu=g.ondblclick=e=>{e.preventDefault();edit(n)}
+  let start,over,moved=false
+  g.onclick=()=>{clearTimeout(clickTimer);if(!moved)clickTimer=setTimeout(()=>activate(n),350)}
+  g.onpointerdown=e=>{
+    if(e.button!==0)return
+    moved=false
+    if(n.p&&loaded){start=e;g.setPointerCapture(e.pointerId)}
+  }
+  g.onpointermove=e=>{
+    if(!start||Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<7&&!moved)return
+    moved=true;clearTimeout(clickTimer)
+    over?.classList.remove('drop')
+    over=document.elementFromPoint(e.clientX,e.clientY)?.closest('.point')
+    over?.classList.add('drop');highlight(over?.nodeRef)
+    $('hint').textContent=over?'移至「'+over.nodeRef.label+'」下':'拖到目标节点上再松开'
+  }
+  g.onpointerup=g.onpointercancel=e=>{
+    start=null
+    if(!moved)return
+    const target=over?.nodeRef
+    over?.classList.remove('drop');over=null;highlight(null)
+    $('hint').textContent=hint
+    if(e.type==='pointerup')reparent(n,target)
+  }
+}
+async function readFile(f,h){
+  const text=await f.text()
+  if(load(text,f.name)){
+    handle=h;original=text;baseline=markdown();loaded=true;historyList=[]
+    $('hint').textContent=hint;status()
+  }
+}
+async function save(){
+  if(!local||busy||!loaded)return
+  busy=true;status('保存中…')
+  let msg
+  try{
+    const data=markdown()
+    if(!handle){
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(new Blob([data],{type:'text/markdown;charset=utf-8'}))
+      a.download='knowledge.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+      msg='已发起下载，请手动替换 knowledge.md'
+      return
+    }
+    if(handle.requestPermission&&await handle.requestPermission({mode:'readwrite'})!=='granted')return alert('未授权，文件保持原样。')
+    if(await (await handle.getFile()).text()!==original)return alert('文件已在外部修改，已阻止覆盖。请先保留你的改动。')
+    const w=await handle.createWritable()
+    await w.write(data);await w.close()
+    if(await (await handle.getFile()).text()!==data)throw Error('写入后核对失败')
+    original=baseline=data
+    msg='✓ 已保存 knowledge.md'
+  }catch(err){alert('无法确认保存成功：'+err.message)}
+  finally{busy=false;status(msg)}
+}
+if(local){
+  document.body.classList.add('edit')
+  for(const id of ['open','save','undo'])$(id).hidden=false
+  $('save').disabled=$('undo').disabled=true
+  $('cancel').onclick=()=>dlg.close()
+  $('open').onclick=async()=>{
+    if(dirty()&&!confirm('放弃未保存的修改并重新打开？'))return
+    if(!window.showOpenFilePicker)return $('file').click()
+    try{
+      const [h]=await window.showOpenFilePicker({types:[{description:'Markdown',accept:{'text/plain':['.md']}}]})
+      if(h.name!=='knowledge.md')return alert('请选择仓库中的 knowledge.md')
+      await readFile(await h.getFile(),h)
+    }catch(e){if(e.name!=='SecurityError'&&e.name!=='AbortError')alert(e.message);if(e.name==='SecurityError')$('file').click()}
+  }
+  $('file').onchange=async e=>{const f=e.target.files[0];if(f){await readFile(f,null);e.target.value=''}}
+  $('save').onclick=save
+  $('undo').onclick=()=>{if(!busy&&historyList.length){load(historyList.pop(),'knowledge.md');status()}}
+  window.onkeydown=e=>{
+    if(dlg.open||!(e.ctrlKey||e.metaKey))return
+    if(['z','s'].includes(e.key.toLowerCase())){e.preventDefault();$(e.key.toLowerCase()==='z'?'undo':'save').click()}
+  }
+  window.onbeforeunload=e=>{if(dirty()){e.preventDefault();e.returnValue=''}}
+}else if(offline){
+  $('open').hidden=false;$('open').textContent='打开本地编辑器'
+  $('open').onclick=()=>window.open(location.href,'_blank','noopener')
+}
 $('close').onclick=()=>$('detail').hidden=true
 $('minus').onclick=()=>zoom(.8);$('plus').onclick=()=>zoom(1.25);$('fit').onclick=fit
 window.onresize=fit
-load($('local').textContent,'本地示例')
+if(offline)load($('local').textContent,'选择本地文件')
+else $('source').textContent='读取中…'
 if(/^https?:$/.test(location.protocol)){
   fetch('./knowledge.md',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()})
-    .then(t=>{if(version===1)load(t,'knowledge.md')})
-    .catch(()=>{if(version===1)$('source').textContent='当前为示例，请打开 MD'})
+    .then(t=>{load(t,'knowledge.md')})
+    .catch(()=>{$('source').textContent='知识树数据暂时无法加载'})
 }
 </script>
 </html>
