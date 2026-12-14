@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识树 · 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#fefefa;font:14px system-ui,"Microsoft YaHei",sans-serif;color:#203e34}
+header,footer,nav,section{display:flex;gap:10px;align-items:center}
+header,footer{justify-content:space-between;padding:14px 3%;background:white;border-bottom:1px solid #e4e9e3}
+h1{font:600 21px Georgia,serif;margin:0;letter-spacing:1px}
+small{color:#668073;letter-spacing:2px}
+button,label{font:inherit;cursor:pointer;padding:8px 14px;color:inherit;background:white;border:1px solid #dce5df;border-radius:10px}
+button:hover,label:hover{background:#eaf3eb}
+label{background:#204c3c;color:white}label:hover{background:#39705d}
+main{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#f3f7ee,white 70%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#tags button{position:absolute;transform:translate(-50%,-50%);border-radius:30px;box-shadow:0 3px 16px #23402910;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:8px 13px;font-weight:550}
+#tags button:before{content:"";display:inline-block;width:8px;height:8px;background:var(--ink);border-radius:50%;margin-right:7px}
+#tags button:hover{background:#183e31;color:white}
+nav{padding:7px 3%;font-size:13px;min-height:42px;flex-wrap:wrap;gap:6px}
+nav button{border:0;background:none;padding:4px 7px}
+nav button:last-child{background:#e5eee6}
+footer{border-top:1px solid #e4e9e3;font-size:13px;color:#637168}
+dialog{width:min(390px,92vw);border:1px solid #d2e6db;border-radius:17px;padding:22px;color:inherit;box-shadow:0 14px 50px #12372922}
+dialog::backdrop{background:#142e2840}
+dialog input{font:inherit;font-size:17px;padding:12px;border:1px solid #b5cdc0;border-radius:8px;width:100%;margin:16px 0}
+dialog section{gap:5px;flex-wrap:wrap}dialog button{padding:8px 10px}
+#actions{margin-bottom:20px}#remove{color:#b44737}
+#ok,#save{color:white;background:#20533e;margin-left:auto}
+button:disabled{opacity:.45;cursor:default}
+#save:not(:disabled){box-shadow:0 0 0 3px #c4e7d1}
+header section{flex-wrap:wrap}header{flex-wrap:wrap;gap:6px}
+@media(max-width:940px){small,#tips{display:none}}
+@media(max-width:750px){small,#tips{display:none}header,section{gap:4px}button,label{font-size:12px;padding:8px}h1{font-size:18px}}
+</style>
+<header><section><svg viewBox="0 0 32 34" width="30"><path d="M15 32Q18 19 7 9Q16 21 25 10" stroke="#163" fill="none" stroke-width="2"/><path d="M14 21Q1 20 1 3Q16 6 14 21" fill="#346e51"/><path d="M17 21Q16 4 31 3Q32 18 17 21" fill="#91ae6a"/></svg><h1>知识树</h1><small>JINGYU / 3D</small></section>
+<section><button id="back">上一级</button><button id="home">全景</button><button hidden id="open">打开 MD</button><input id="file" hidden type="file" accept=".md"><button hidden id="add">＋ 子节点</button><button hidden id="edit">编辑</button><button hidden id="undo">撤销</button><button hidden id="save">保存</button></section></header>
+<nav id="trail"></nav>
+<main><canvas id="view"></canvas><div id="tags"></div></main>
+<footer><span id="info"></span><span id="tips">拖动旋转 · 滚轮缩放 · 点选分支深入</span><section><button id="out">−</button><button id="in">＋</button></section></footer>
+<dialog id="box"><form id="form">
+<strong id="headline"></strong><input id="field" required autocomplete="off" placeholder="输入节点名称">
+<section id="actions"><button id="kid" type="button">＋ 子节点</button><button id="peer" type="button">＋ 同级</button><button id="remove" type="button">删除分支</button></section>
+<section><button id="cancel" type="button">取消</button><button id="ok">确定</button></section>
+</form></dialog>
+<script>
+const snapshot="# \\# 我的知识树\r\n\r\n# \\## QM\r\n\r\n# \\### tunneling\r\n\r\n# \\### variational principle\r\n\r\n# \\## EM\r\n\r\n# \\### dielectric response\r\n\r\n# \\#### static response\r\n\r\n# \\#### dispersion\r\n\r\n# \\## QuantChem\r\n\r\n# \\### DFT\r\n\r\n# \\#### package\r\n\r\n# \\#### theory\r\n\r\n# \\#### convergence\r\n\r\n# \\#### DFT+U\r\n\r\n# \\## Solids\r\n\r\n# \\### band structure\r\n\r\n# \\### phonons\r\n\r\n# \\### electron–phonon coupling\r\n\r\n# \\#### polaron\r\n\r\n# \\#### Kohn anomaly\r\n\r\n# \\#### superconductivity\r\n\r\n# \\## Optoelectronics\r\n\r\n# \\### band alignment\r\n\r\n# \\### momentum matching\r\n\r\n# \\### photodetection\r\n\r\n# \\## Research\r\n\r\n# \\### computing\r\n\r\n# \\### literature\r\n\r\n# \\### writing\r\n\r\n# \\### system design\r\n\r\n# \\### backtesting\r\n\r\n"
+const $=id=>document.getElementById(id),cv=$('view'),c=cv.getContext('2d')
+const {cos,sin,PI,hypot,min,max}=Math
+let root,all,parts,sel,W,H,yaw,pitch,zoom,centre,drag,ticket=0,items
+const local=location.protocol==='file:'&&window.top===window
+let doc='',baseline='',fileHandle,undoList=[],busy=false,delay,frame,source
+function load(md,name,index=0){
+ let row=-1
+ let a=[],stack=[]
+ for(let line of md.replace(/^\uFEFF/,'').split(/\r?\n/)){
+  row++
+  const h=line.replace(/^#\s+\\(#{1,6})\s+/,'$1 ').match(/^(#{1,6})\s+(.+)/)
+  if(!h){if(stack.length)stack.at(-1).note+=line+'\n';continue}
+  let level=h[1].length
+  while(stack.length&&stack.at(-1).level>=level)stack.pop()
+  let p=stack.at(-1)
+  if(!p&&a.length)return alert('请保留一个总标题')
+  const n={row,level,p,label:h[2].trim(),note:'',kids:[],d:stack.length,id:a.length}
+  p?.kids.push(n);stack.push(n);a.push(n)
+ }
+ if(!a.length)return alert('需要 Markdown 标题')
+ doc=md;source=name;root=a[0];all=a;parts=[]
+ for(let n of a.slice().reverse())n.mass=1+n.kids.reduce((v,k)=>v+k.mass,0)
+ grow(root,[0,0,0],0,0)
+ choose(a[index]||root,false);syncBar()
+ return true
+}
+function grow(n,start,i,k){
+ let seed=43
+ for(let a=n;a;a=a.p)for(let ch of a.label)seed=Math.imul(seed^ch.charCodeAt(0),16777619)
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296
+ const d=n.d,t=d===1?(i%6+.5)/6:(i+.5)/max(1,k)
+ let angle=d===1?(i%2?PI:0)+[0,1.14,-1.15][Math.floor(i/2)%3]+Math.floor(i/6)*.46:(n.p?.angle||0)+(t-.5)*3.35+(rnd()-.5)*.4
+ n.angle=angle
+ let r=d===1?2.5-1.1*t:d===2?1.35:.98
+ let end=d?[start[0]+r*cos(angle),start[1]+(d===1?1.12+1.1*t:1.12+.43*rnd()),start[2]+r*sin(angle)]:[.06,3.6,0]
+ n.pos=end
+ let rad=d?.038*Math.sqrt(n.mass)+.014:.29
+ let prev=start
+ const pts=[prev],bend=.28*(rnd()-.5)
+ for(let j=1;j<=18;j++){
+  let f=j/18,b=sin(f*PI)
+  let P=start.map((x,l)=>x+(end[l]-x)*f)
+  P[0]+=b*(bend+.072*sin(8*f+i))
+  P[2]+=b*.11*cos(7*f)
+  if(d)P[1]+=.18*sin(f*PI*2)
+  let radius=rad*(1-.61*f)+(d?0:.19*Math.exp(-17*f))
+  parts.push({n,A:prev,B:P,r:radius})
+  pts.push(P);prev=P
+ }
+ n.kids.forEach((kid,j)=>grow(kid,d?end:pts[Math.round(7+11*((j%6)+1)/6)],j,n.kids.length))
+ let leaves=n.kids.length?(d?10:0):48+min(45,n.note.length/16)
+ for(let j=0;j<leaves;j++){
+  let u=rnd()*6.283,v=rnd(),l=.2+rnd()*.46
+  let A=end.map((x,h)=>x+[cos(u)*v*.54,(rnd()-.24)*.5,sin(u)*v*.54][h])
+  let B=[A[0]+cos(u)*l,A[1]+(rnd()-.28)*l,A[2]+sin(u)*l]
+  parts.push({n,A,B,green:'hsl('+(80+58*rnd())+' 34% '+(25+34*rnd())+'%)'})
+ }
+}
+function choose(n,animate=true){
+ clearTimeout(delay);cancelAnimationFrame(frame)
+ const last=centre,prev=yaw,oldZ=zoom,oldP=pitch
+ sel=n;ticket++
+ $('add').disabled=n.level>=6||busy
+ $('trail').replaceChildren();$('tags').replaceChildren()
+ let path=[]
+ for(let p=n;p;p=p.p)path.unshift(p)
+ for(let p of path){
+  let b=document.createElement('button');b.textContent=p.label;bind(b,p)
+  if(p.p)$('trail').append('›')
+  $('trail').append(b)
+ }
+ items=n.kids.map(k=>{
+  let b=document.createElement('button');b.textContent=k.label;b.title=k.label
+  b.style.setProperty('--ink',k.kids.length?'#26724c':'#91af54')
+  bind(b,k);$('tags').append(b);return {b,k}
+ })
+ for(let p of all)p.on=true
+ if(n!==root)for(let p of all){let q=p;while(q&&q!==n)q=q.p;p.on=!!q||path.includes(p)}
+ centre=n===root?[0,3.6,0]:[n.pos[0],n.pos[1]+(n.kids.length?.57:0),n.pos[2]]
+ zoom=n===root?1:1.85;pitch=.1
+ yaw=n===root?-.18:n.angle-PI/2
+ if(!animate||!last||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return draw()
+ const end=centre,diff=Math.atan2(sin(yaw-prev),cos(yaw-prev)),endZ=zoom,start=performance.now()
+ function step(now){
+  let t=min(1,(now-start)/320),f=t*t*(3-2*t)
+  centre=end.map((v,i)=>last[i]+(v-last[i])*f)
+  zoom=oldZ+(endZ-oldZ)*f;pitch=oldP+(.1-oldP)*f;yaw=prev+diff*f
+  draw()
+  if(t<1)frame=requestAnimationFrame(step)
+ }
+ step(start)
+}
+function draw(){
+ const s=min(W/10.2,H/8.45)*zoom
+ const project=p=>{
+  let x=p[0]-centre[0],y=p[1]-centre[1],z=p[2]-centre[2]
+  let u=x*cos(yaw)+z*sin(yaw),v=z*cos(yaw)-x*sin(yaw)
+  return [W/2+s*u,H/2-s*(y*cos(pitch)-v*sin(pitch)),v*cos(pitch)+y*sin(pitch)]
+ }
+ c.clearRect(0,0,W,H)
+ let [X,Y]=project([0,0,0])
+ c.fillStyle='#39523112'
+ for(let j=1;j<9;j++){c.beginPath();c.ellipse(X,Y,s*j*.15,s*j*.018,0,0,7);c.fill()}
+ let list=parts.map(p=>({p,a:project(p.A),b:project(p.B)}))
+ list.sort((m,n)=>m.a[2]+m.b[2]-n.a[2]-n.b[2])
+ for(let {p,a,b} of list){
+  let dx=b[0]-a[0],dy=b[1]-a[1],l=hypot(dx,dy)
+  c.save();c.translate(a[0],a[1]);c.rotate(Math.atan2(dy,dx));c.globalAlpha=p.n.on?1:.07
+  c.beginPath();c.moveTo(0,0)
+  if(p.green){
+   let v=.085*s
+   c.quadraticCurveTo(.42*l,-v*1.75,l,0);c.quadraticCurveTo(.53*l,v*1.45,0,0)
+   c.fillStyle=p.green;c.fill();c.beginPath();c.moveTo(0,0);c.lineTo(.86*l,0);c.strokeStyle='#fff6';c.lineWidth=.65;c.stroke()
+  }else{
+   let r=p.r*s,g=c.createLinearGradient(0,-r,0,r)
+   g.addColorStop(0,'#4c3224');g.addColorStop(.6,'#a07b50');g.addColorStop(1,'#614530')
+   c.lineTo(l,0);c.strokeStyle=g;c.lineWidth=r*2;c.lineCap='round';c.stroke()
+  }
+  c.restore()
+ }
+ const placed=[]
+ for(let o of items){
+  let [x,y]=project(o.k.pos),b=o.b
+  b.style.maxWidth=Math.min(255,W*.46)+'px'
+  let w=b.offsetWidth/2+8,u=max(w,min(W-w,x+(x<W/2?-1:1)*(w+15))),v=max(23,min(H-23,y-12))
+  scan:for(const side of [u,W-u]){
+   for(let j=0;j<items.length*2+1;j++){
+   let yy=v+(j%2?1:-1)*Math.ceil(j/2)*41
+   if(yy>21&&yy<H-21&&!placed.some(a=>Math.abs(a.u-side)<a.w+w&&Math.abs(a.v-yy)<41)){v=yy;u=side;break scan}
+   }
+  }
+  placed.push({u,v,w});b.style.left=u+'px';b.style.top=v+'px'
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle='#567967aa';c.lineWidth=1;c.stroke()
+  c.beginPath();c.arc(x,y,4,0,7);c.fillStyle='#235c40';c.fill();c.strokeStyle='white';c.lineWidth=1.7;c.stroke()
+ }
+}
+function resize(){
+ const d=min(2,window.devicePixelRatio||1)
+ W=cv.clientWidth;H=cv.clientHeight
+ cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);if(root)draw()
+}
+function scale(f){cancelAnimationFrame(frame);zoom=max(.45,min(4,zoom*f));draw()}
+cv.onpointerdown=e=>{cancelAnimationFrame(frame);cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]}
+cv.onpointermove=e=>{
+ if(!drag)return
+ yaw=drag[2]+(e.clientX-drag[0])*.009
+ pitch=max(-1,min(1,drag[3]+(e.clientY-drag[1])*.007))
+ draw()
+}
+cv.onlostpointercapture=()=>drag=null
+cv.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.91:1.1)}
+$('in').onclick=()=>scale(1.25);$('out').onclick=()=>scale(.8)
+$('home').onclick=()=>choose(root);$('back').onclick=()=>choose(sel.p||root)
+function syncBar(msg){
+ const dirty=doc!==baseline
+ $('info').textContent=msg||((local?(dirty?'● 未保存':source)+' · ':'')+root.kids.length+' 主枝 / '+(all.length-1)+' 分枝')
+ $('save').disabled=busy||!dirty
+ $('undo').disabled=busy||!undoList.length
+ $('open').disabled=$('edit').disabled=busy
+ $('add').disabled=busy||sel.level>=6
+}
+function bind(b,n){
+ b.onclick=()=>choose(n)
+ if(!local)return
+ b.onclick=e=>{
+  clearTimeout(delay)
+  if(e.detail===0)choose(n)
+  else delay=setTimeout(()=>choose(n),330)
+ }
+ b.oncontextmenu=b.ondblclick=e=>{e.preventDefault();editNode(n)}
+}
+function change(n,mode,label){
+ if(!local||busy)return
+ const next=all.find(k=>k.row>n.row&&k.level<=n.level)
+ const sep=doc.includes('\r\n')?'\r\n':'\n',lines=doc.split(sep)
+ const end=next?.row??lines.length
+ let id=n.id
+ if(mode==='delete'){
+  if(!n.p)return
+  lines.splice(n.row,end-n.row);id=n.p.id
+ }else if(mode==='rename'){
+  lines[n.row]=lines[n.row].replace(/^(#\s+\\#{1,6}\s+|#{1,6}\s+).+$/,(_,prefix)=>prefix+label)
+  id=n.p?.id??0
+ }else{
+  const child=mode==='child',level=n.level+Number(child)
+  if(level>6||!child&&!n.p)return
+  let at=end
+  if(!next&&lines.at(-1)==='')at--
+  lines.splice(at,0,'#'.repeat(level)+' '+label)
+  id=child?n.id:n.p.id
+ }
+ const text=lines.join(sep)
+ if(doc===text)return
+ const old={doc,id:sel.id}
+ if(load(text,source,id)){
+  undoList.push(old)
+  if(undoList.length>60)undoList.shift()
+  syncBar()
+ }
+}
+const box=$('box'),field=$('field')
+function editNode(n,mode='rename'){
+ clearTimeout(delay)
+ if(!local||busy)return
+ $('headline').textContent=mode==='rename'?'编辑节点':mode==='child'?'添加到「'+n.label+'」':'添加同级节点'
+ field.value=mode==='rename'?n.label:''
+ $('actions').style.display=mode==='rename'?'flex':'none'
+ $('peer').disabled=$('remove').disabled=!n.p
+ $('kid').disabled=n.level>=6
+ $('peer').onclick=()=>editNode(n,'peer')
+ $('kid').onclick=()=>editNode(n,'child')
+ $('remove').onclick=()=>{
+  if(!n.p||!confirm('删除「'+n.label+'」及其子树，共 '+n.mass+' 个节点和对应笔记？'))return
+  box.close();change(n,'delete')
+ }
+ $('form').onsubmit=e=>{
+  e.preventDefault()
+  const label=field.value.trim()
+  if(!label||/^\\#{1,6}\s/.test(label))return alert('请输入节点名称')
+  box.close();change(n,mode,label)
+ }
+ if(!box.open)box.showModal()
+ field.focus();field.select()
+}
+const canonical=s=>s.replace(/\r\n/g,'\n').trimEnd()
+async function pick(){
+ const [h]=await window.showOpenFilePicker({types:[{description:'知识树',accept:{'text/plain':['.md']}}]})
+ if(h.name!=='knowledge.md')throw Error('请选择 knowledge.md')
+ return h
+}
+async function read(f,h){
+ const data=await f.text()
+ if(load(data,f.name)){
+  baseline=data;fileHandle=h;undoList=[];syncBar()
+ }
+}
+async function save(){
+ if(!local||busy||doc===baseline)return
+ busy=true;syncBar('正在保存…')
+ let message
+ try{
+  if(!fileHandle&&!window.showOpenFilePicker){
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([doc],{type:'text/markdown;charset=utf-8'}))
+   a.download='knowledge.md';a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),20000)
+   message='已请求下载，请手动替换 knowledge.md';return
+  }
+  const h=fileHandle||await pick()
+  if(h.requestPermission&&await h.requestPermission({mode:'readwrite'})!=='granted')throw Error('未获得文件写入权限')
+  const prior=await (await h.getFile()).text()
+  if(fileHandle?prior!==baseline:canonical(prior)!==canonical(baseline)){
+   throw Error('磁盘上的内容与原稿不同，已停止覆盖。请先保留改动，再打开最新的 knowledge.md。')
+  }
+  const w=await h.createWritable()
+  await w.write(doc);await w.close()
+  if(await (await h.getFile()).text()!==doc)throw Error('回读结果不同，请检查文件')
+  fileHandle=h;baseline=doc;source=h.name;message='✓ 已保存 knowledge.md'
+ }catch(e){if(e.name!=='AbortError')alert(e.message)}
+ finally{busy=false;syncBar(message)}
+}
+if(local){
+ for(const id of ['open','undo','save','add','edit'])$(id).hidden=false
+ $('tips').textContent='右键或双击编辑 · 拖动旋转 · 滚轮缩放'
+ $('open').onclick=async()=>{
+  if(doc!==baseline&&!confirm('重新打开会放弃未保存的修改，继续吗？'))return
+  if(!window.showOpenFilePicker)return $('file').click()
+  try{const h=await pick();await read(await h.getFile(),h)}
+  catch(e){if(e.name!=='AbortError')alert(e.message)}
+ }
+ $('file').onchange=async e=>{const f=e.target.files[0];if(f)await read(f,null);e.target.value=''}
+ $('edit').onclick=()=>editNode(sel)
+ $('add').onclick=()=>editNode(sel,'child')
+ $('cancel').onclick=()=>box.close()
+ $('save').onclick=save
+ $('undo').onclick=()=>{
+  if(!undoList.length||busy)return
+  const old=undoList.pop();load(old.doc,source,old.id)
+ }
+ window.onbeforeunload=e=>{if(doc!==baseline){e.preventDefault();e.returnValue=''}}
+}else if(location.protocol==='file:'){
+ $('open').hidden=false;$('open').textContent='本地编辑'
+ $('open').onclick=()=>window.open(location.href,'_blank','noopener')
+}
+window.onkeydown=e=>{
+ if(box.open)return
+ if(e.key==='Escape')choose(sel.p||root)
+ if(!local||!(e.ctrlKey||e.metaKey))return
+ const key=e.key.toLowerCase()
+ if(key==='s'||key==='z'){
+  e.preventDefault();$(key==='s'?'save':'undo').click()
+ }
+}
+baseline=snapshot
+window.onresize=resize
+resize();load(snapshot,'本地快照')
+if(/^https?:$/.test(location.protocol)){
+ fetch('./knowledge.md',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()})
+ .then(md=>{if(ticket===1)load(md,'knowledge.md')}).catch(()=>$('info').textContent='读取失败，显示快照')
+}
+</script></html>
+
