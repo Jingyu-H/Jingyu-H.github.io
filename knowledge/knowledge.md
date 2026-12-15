@@ -1,62 +1,14 @@
-# \# 我的知识树
+# \# root
 
 # \## QM
 
-# \### tunneling
-
-# \### variational principle
-
 # \## EM
-
-# \### dielectric response
-
-# \#### static response
-
-# \#### dispersion
 
 # \## QuantChem
 
 # \### DFT
 
-# \#### package
+# \## SSP
 
-# \#### theory
-
-# \#### convergence
-
-# \#### DFT+U
-
-# \## Solids
-
-# \### band structure
-
-# \### phonons
-
-# \### electron–phonon coupling
-
-# \#### polaron
-
-# \#### Kohn anomaly
-
-# \#### superconductivity
-
-# \## Optoelectronics
-
-# \### band alignment
-
-# \### momentum matching
-
-# \### photodetection
-
-# \## Research
-
-# \### computing
-
-# \### literature
-
-# \### writing
-
-# \### system design
-
-# \### backtesting
+# \## OptoEle
 

@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>知识树 · 3D</title>
+<title>3D Knowledge Tree</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#fefefa;font:14px system-ui,"Microsoft YaHei",sans-serif;color:#203e34}
@@ -34,15 +34,15 @@ header section{flex-wrap:wrap}header{flex-wrap:wrap;gap:6px}
 @media(max-width:940px){small,#tips{display:none}}
 @media(max-width:750px){small,#tips{display:none}header,section{gap:4px}button,label{font-size:12px;padding:8px}h1{font-size:18px}}
 </style>
-<header><section><svg viewBox="0 0 32 34" width="30"><path d="M15 32Q18 19 7 9Q16 21 25 10" stroke="#163" fill="none" stroke-width="2"/><path d="M14 21Q1 20 1 3Q16 6 14 21" fill="#346e51"/><path d="M17 21Q16 4 31 3Q32 18 17 21" fill="#91ae6a"/></svg><h1>知识树</h1><small>JINGYU / 3D</small></section>
-<section><button id="back">上一级</button><button id="home">全景</button><button hidden id="open">打开 MD</button><input id="file" hidden type="file" accept=".md"><button hidden id="add">＋ 子节点</button><button hidden id="edit">编辑</button><button hidden id="undo">撤销</button><button hidden id="save">保存</button></section></header>
+<header><section><svg viewBox="0 0 32 34" width="30"><path d="M15 32Q18 19 7 9Q16 21 25 10" stroke="#163" fill="none" stroke-width="2"/><path d="M14 21Q1 20 1 3Q16 6 14 21" fill="#346e51"/><path d="M17 21Q16 4 31 3Q32 18 17 21" fill="#91ae6a"/></svg><h1>Knowledge Tree</h1><small>JINGYU / 3D</small></section>
+<section><button id="back">Back</button><button id="home">Full View</button><button hidden id="open">Open MD</button><input id="file" hidden type="file" accept=".md"><button hidden id="add">Add Child</button><button hidden id="edit">Edit</button><button hidden id="undo">Undo</button><button hidden id="save">Save</button></section></header>
 <nav id="trail"></nav>
 <main><canvas id="view"></canvas><div id="tags"></div></main>
-<footer><span id="info"></span><span id="tips">拖动旋转 · 滚轮缩放 · 点选分支深入</span><section><button id="out">−</button><button id="in">＋</button></section></footer>
+<footer><span id="info"></span><span id="tips">Drag to rotate · Scroll to zoom · Click to explore</span><section><button id="out" aria-label="Zoom out" title="Zoom out">−</button><button id="in" aria-label="Zoom in" title="Zoom in">+</button></section></footer>
 <dialog id="box"><form id="form">
-<strong id="headline"></strong><input id="field" required autocomplete="off" placeholder="输入节点名称">
-<section id="actions"><button id="kid" type="button">＋ 子节点</button><button id="peer" type="button">＋ 同级</button><button id="remove" type="button">删除分支</button></section>
-<section><button id="cancel" type="button">取消</button><button id="ok">确定</button></section>
+<strong id="headline"></strong><input id="field" required autocomplete="off" aria-label="Node name" placeholder="Enter a node name">
+<section id="actions"><button id="kid" type="button">Add Child</button><button id="peer" type="button">Add Sibling</button><button id="remove" type="button">Delete Branch</button></section>
+<section><button id="cancel" type="button">Cancel</button><button id="ok">OK</button></section>
 </form></dialog>
 <script>
 const snapshot="# \\# 我的知识树\r\n\r\n# \\## QM\r\n\r\n# \\### tunneling\r\n\r\n# \\### variational principle\r\n\r\n# \\## EM\r\n\r\n# \\### dielectric response\r\n\r\n# \\#### static response\r\n\r\n# \\#### dispersion\r\n\r\n# \\## QuantChem\r\n\r\n# \\### DFT\r\n\r\n# \\#### package\r\n\r\n# \\#### theory\r\n\r\n# \\#### convergence\r\n\r\n# \\#### DFT+U\r\n\r\n# \\## Solids\r\n\r\n# \\### band structure\r\n\r\n# \\### phonons\r\n\r\n# \\### electron–phonon coupling\r\n\r\n# \\#### polaron\r\n\r\n# \\#### Kohn anomaly\r\n\r\n# \\#### superconductivity\r\n\r\n# \\## Optoelectronics\r\n\r\n# \\### band alignment\r\n\r\n# \\### momentum matching\r\n\r\n# \\### photodetection\r\n\r\n# \\## Research\r\n\r\n# \\### computing\r\n\r\n# \\### literature\r\n\r\n# \\### writing\r\n\r\n# \\### system design\r\n\r\n# \\### backtesting\r\n\r\n"
@@ -61,11 +61,11 @@ function load(md,name,index=0){
   let level=h[1].length
   while(stack.length&&stack.at(-1).level>=level)stack.pop()
   let p=stack.at(-1)
-  if(!p&&a.length)return alert('请保留一个总标题')
+  if(!p&&a.length)return alert('Use only one top-level heading for the root.')
   const n={row,level,p,label:h[2].trim(),note:'',kids:[],d:stack.length,id:a.length}
   p?.kids.push(n);stack.push(n);a.push(n)
  }
- if(!a.length)return alert('需要 Markdown 标题')
+ if(!a.length)return alert('Add a Markdown heading to start the tree.')
  doc=md;source=name;root=a[0];all=a;parts=[]
  for(let n of a.slice().reverse())n.mass=1+n.kids.reduce((v,k)=>v+k.mass,0)
  grow(root,[0,0,0],0,0)
@@ -107,7 +107,8 @@ function grow(n,start,i,k){
 function choose(n,animate=true){
  clearTimeout(delay);cancelAnimationFrame(frame)
  const last=centre,prev=yaw,oldZ=zoom,oldP=pitch
- sel=n;ticket++
+ drag=null;sel=n;ticket++
+ $('tips').textContent=n.p?'Click a branch to explore · Click empty space to go back':overviewTips
  $('add').disabled=n.level>=6||busy
  $('trail').replaceChildren();$('tags').replaceChildren()
  let path=[]
@@ -188,20 +189,46 @@ function resize(){
  cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);if(root)draw()
 }
 function scale(f){cancelAnimationFrame(frame);zoom=max(.45,min(4,zoom*f));draw()}
-cv.onpointerdown=e=>{cancelAnimationFrame(frame);cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]}
+// The background is CSS. Only the tree, its shadow and guide lines paint canvas pixels.
+function emptyAt(x,y){
+ const rect=cv.getBoundingClientRect()
+ const px=Math.floor((x-rect.left)*cv.width/rect.width)
+ const py=Math.floor((y-rect.top)*cv.height/rect.height)
+ return px>=0&&py>=0&&px<cv.width&&py<cv.height&&c.getImageData(px,py,1,1).data[3]===0
+}
+cv.onpointerdown=e=>{
+ if(drag||!e.isPrimary||e.button!==0){drag=null;return}
+ cv.setPointerCapture(e.pointerId)
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,limit:e.pointerType==='touch'?9:5,moved:false}
+}
 cv.onpointermove=e=>{
- if(!drag)return
- yaw=drag[2]+(e.clientX-drag[0])*.009
- pitch=max(-1,min(1,drag[3]+(e.clientY-drag[1])*.007))
+ if(!drag||e.pointerId!==drag.id)return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ if(!drag.moved){
+  if(hypot(dx,dy)<drag.limit)return
+  cancelAnimationFrame(frame)
+  drag.moved=true;drag.yaw=yaw;drag.pitch=pitch
+ }
+ yaw=drag.yaw+dx*.009
+ pitch=max(-1,min(1,drag.pitch+dy*.007))
  draw()
 }
-cv.onlostpointercapture=()=>drag=null
-cv.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.91:1.1)}
+cv.onpointerup=e=>{
+ const start=drag
+ if(!start||e.pointerId!==start.id)return
+ drag=null
+ if(!sel?.p||start.moved||e.button!==0||hypot(e.clientX-start.x,e.clientY-start.y)>=start.limit)return
+ if(emptyAt(start.x,start.y)&&(start.x===e.clientX&&start.y===e.clientY||emptyAt(e.clientX,e.clientY)))choose(sel.p)
+}
+cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
+cv.onwheel=e=>{e.preventDefault();drag=null;scale(e.deltaY>0?.91:1.1)}
 $('in').onclick=()=>scale(1.25);$('out').onclick=()=>scale(.8)
 $('home').onclick=()=>choose(root);$('back').onclick=()=>choose(sel.p||root)
 function syncBar(msg){
  const dirty=doc!==baseline
- $('info').textContent=msg||((local?(dirty?'● 未保存':source)+' · ':'')+root.kids.length+' 主枝 / '+(all.length-1)+' 分枝')
+ const mainCount=root.kids.length,total=all.length-1
+ const branchCount=mainCount+' main '+(mainCount===1?'branch':'branches')+' · '+total+' total '+(total===1?'branch':'branches')
+ $('info').textContent=msg||((local?(dirty?'● Unsaved':source)+' · ':'')+branchCount)
  $('save').disabled=busy||!dirty
  $('undo').disabled=busy||!undoList.length
  $('open').disabled=$('edit').disabled=busy
@@ -250,7 +277,7 @@ const box=$('box'),field=$('field')
 function editNode(n,mode='rename'){
  clearTimeout(delay)
  if(!local||busy)return
- $('headline').textContent=mode==='rename'?'编辑节点':mode==='child'?'添加到「'+n.label+'」':'添加同级节点'
+ $('headline').textContent=mode==='rename'?'Edit Node':mode==='child'?'Add Child to “'+n.label+'”':'Add Sibling'
  field.value=mode==='rename'?n.label:''
  $('actions').style.display=mode==='rename'?'flex':'none'
  $('peer').disabled=$('remove').disabled=!n.p
@@ -258,13 +285,13 @@ function editNode(n,mode='rename'){
  $('peer').onclick=()=>editNode(n,'peer')
  $('kid').onclick=()=>editNode(n,'child')
  $('remove').onclick=()=>{
-  if(!n.p||!confirm('删除「'+n.label+'」及其子树，共 '+n.mass+' 个节点和对应笔记？'))return
+  if(!n.p||!confirm('Delete the “'+n.label+'” branch? This will remove '+n.mass+(n.mass===1?' node':' nodes')+' and all associated notes.'))return
   box.close();change(n,'delete')
  }
  $('form').onsubmit=e=>{
   e.preventDefault()
   const label=field.value.trim()
-  if(!label||/^\\#{1,6}\s/.test(label))return alert('请输入节点名称')
+  if(!label||/^\\#{1,6}\s/.test(label))return alert('Enter a valid node name.')
   box.close();change(n,mode,label)
  }
  if(!box.open)box.showModal()
@@ -272,8 +299,8 @@ function editNode(n,mode='rename'){
 }
 const canonical=s=>s.replace(/\r\n/g,'\n').trimEnd()
 async function pick(){
- const [h]=await window.showOpenFilePicker({types:[{description:'知识树',accept:{'text/plain':['.md']}}]})
- if(h.name!=='knowledge.md')throw Error('请选择 knowledge.md')
+ const [h]=await window.showOpenFilePicker({types:[{description:'Knowledge Tree',accept:{'text/plain':['.md']}}]})
+ if(h.name!=='knowledge.md')throw Error('Select the file named knowledge.md.')
  return h
 }
 async function read(f,h){
@@ -284,7 +311,7 @@ async function read(f,h){
 }
 async function save(){
  if(!local||busy||doc===baseline)return
- busy=true;syncBar('正在保存…')
+ busy=true;syncBar('Saving…')
  let message
  try{
   if(!fileHandle&&!window.showOpenFilePicker){
@@ -292,26 +319,26 @@ async function save(){
    a.href=URL.createObjectURL(new Blob([doc],{type:'text/markdown;charset=utf-8'}))
    a.download='knowledge.md';a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),20000)
-   message='已请求下载，请手动替换 knowledge.md';return
+   message='Replace knowledge.md with the downloaded file.';return
   }
   const h=fileHandle||await pick()
-  if(h.requestPermission&&await h.requestPermission({mode:'readwrite'})!=='granted')throw Error('未获得文件写入权限')
+  if(h.requestPermission&&await h.requestPermission({mode:'readwrite'})!=='granted')throw Error('Allow write access to save knowledge.md.')
   const prior=await (await h.getFile()).text()
   if(fileHandle?prior!==baseline:canonical(prior)!==canonical(baseline)){
-   throw Error('磁盘上的内容与原稿不同，已停止覆盖。请先保留改动，再打开最新的 knowledge.md。')
+   throw Error('The file on disk has changed. Nothing was overwritten. Keep a copy of your edits, then reopen knowledge.md.')
   }
   const w=await h.createWritable()
   await w.write(doc);await w.close()
-  if(await (await h.getFile()).text()!==doc)throw Error('回读结果不同，请检查文件')
-  fileHandle=h;baseline=doc;source=h.name;message='✓ 已保存 knowledge.md'
+  if(await (await h.getFile()).text()!==doc)throw Error('The saved file differs from your edits. Check knowledge.md.')
+  fileHandle=h;baseline=doc;source=h.name;message='✓ Saved knowledge.md'
  }catch(e){if(e.name!=='AbortError')alert(e.message)}
  finally{busy=false;syncBar(message)}
 }
 if(local){
  for(const id of ['open','undo','save','add','edit'])$(id).hidden=false
- $('tips').textContent='右键或双击编辑 · 拖动旋转 · 滚轮缩放'
+ $('tips').textContent='Right-click or double-click to edit · Drag to rotate · Scroll to zoom'
  $('open').onclick=async()=>{
-  if(doc!==baseline&&!confirm('重新打开会放弃未保存的修改，继续吗？'))return
+  if(doc!==baseline&&!confirm('Discard unsaved changes and open a file?'))return
   if(!window.showOpenFilePicker)return $('file').click()
   try{const h=await pick();await read(await h.getFile(),h)}
   catch(e){if(e.name!=='AbortError')alert(e.message)}
@@ -327,7 +354,7 @@ if(local){
  }
  window.onbeforeunload=e=>{if(doc!==baseline){e.preventDefault();e.returnValue=''}}
 }else if(location.protocol==='file:'){
- $('open').hidden=false;$('open').textContent='本地编辑'
+ $('open').hidden=false;$('open').textContent='Edit Locally'
  $('open').onclick=()=>window.open(location.href,'_blank','noopener')
 }
 window.onkeydown=e=>{
@@ -339,12 +366,13 @@ window.onkeydown=e=>{
   e.preventDefault();$(key==='s'?'save':'undo').click()
  }
 }
+const overviewTips=$('tips').textContent
 baseline=snapshot
 window.onresize=resize
-resize();load(snapshot,'本地快照')
+resize();load(snapshot,'Local snapshot')
 if(/^https?:$/.test(location.protocol)){
  fetch('./knowledge.md',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()})
- .then(md=>{if(ticket===1)load(md,'knowledge.md')}).catch(()=>$('info').textContent='读取失败，显示快照')
+ .then(md=>{if(ticket===1)load(md,'knowledge.md')}).catch(()=>$('info').textContent='Could not load knowledge.md. Showing the saved snapshot.')
 }
 </script></html>
 
