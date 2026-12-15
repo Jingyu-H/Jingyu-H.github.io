@@ -33,11 +33,56 @@ button:disabled{opacity:.45;cursor:default}
 header section{flex-wrap:wrap}header{flex-wrap:wrap;gap:6px}
 @media(max-width:940px){small,#tips{display:none}}
 @media(max-width:750px){small,#tips{display:none}header,section{gap:4px}button,label{font-size:12px;padding:8px}h1{font-size:18px}}
+main{--rail:clamp(226px,23vw,300px)}
+#scene{position:absolute;inset:0}
+#outline{position:absolute;z-index:2;inset:14px auto 14px 14px;width:var(--rail);display:flex;flex-direction:column;background:rgba(241,248,242,.48);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);border:1px solid #234c351f;border-radius:16px;box-shadow:0 6px 24px #1948320b;overflow:hidden}
+#outline{opacity:.4;transition:opacity .18s ease}
+#outline:hover{opacity:.75}
+@media(prefers-reduced-motion:reduce){#outline{transition:none}}
+#outline.folded{width:auto;bottom:auto;border-radius:12px}
+#outlineToggle{display:flex;align-items:center;gap:9px;width:100%;border:0;border-radius:0;padding:12px 14px;background:transparent;font-size:14px;font-weight:650}
+#outlineToggle:hover{background:#e5f0e7}
+#outlineToggle:focus-visible{outline:2px solid #498061;outline-offset:-3px}
+#nodeCount{font-size:11px;font-weight:500;color:#516a5c;background:#214d3510;border-radius:12px;padding:2px 7px}
+#outlineToggle:after{content:'−';font:18px/24px system-ui;margin-left:auto;border-radius:7px;width:24px;background:#285f4212;color:#185034}
+.folded #outlineToggle:after{content:'+'}
+.folded #nodeCount{display:none}
+#outlineList{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bdcfc3 transparent;border-top:1px solid #29533616;padding:7px 8px 12px}
+#outlineList ul{margin:0;list-style:none;padding:0}
+#outlineList ul ul{margin-left:13px;padding-left:5px;border-left:1px solid #cbdccf}
+#outlineList button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;color:#4e6459;padding:7px 9px;line-height:1.35;font-size:13px;text-align:left;border-radius:8px;overflow-wrap:anywhere}
+#outlineList button:before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#9ab68f}
+#outlineList button.branch{font-weight:600;color:#254f3a}
+#outlineList button.ancestor{background:#e3efe5;color:#245638}
+#outlineList button:hover{background:#d7e9dc}
+#outlineList button[aria-current=true]{background:#21543e;color:white;font-weight:600}
+#outlineList button[aria-current=true]:before{background:#c7eca7}
+#outlineList [hidden]{display:none}
+#outlineList .outlineRow{position:relative}
+#outlineList .outlineRow .branch{padding-left:32px}
+#outlineList .outlineRow .branch:before{display:none}
+#outlineList button.disclosure{position:absolute;top:50%;left:2px;transform:translateY(-50%);height:27px;width:27px;justify-content:center;padding:0;border-radius:7px;color:#22533d}
+#outlineList button.disclosure:before{width:6px;height:6px;background:none;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(-45deg);border-radius:0}
+#outlineList button.disclosure[aria-expanded=true]:before{transform:translateY(-1px) rotate(45deg)}
+#outlineList button[aria-current=true]+.disclosure{color:white}
+#outlineList button.disclosure:hover{background:#7cb09655}
+#outlineList button:focus-visible{outline:2px solid #749c51;outline-offset:-2px}
+#tags button.terminal{width:max-content;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;background:#1e503c;color:white;border-color:#ffffffb8;border-radius:15px;box-shadow:0 4px 20px #163c2926}
+#tags button.terminal:before{background:#cef099}
+@media(max-width:760px){#outline{inset:8px auto 8px 8px;width:min(82vw,290px);background:rgba(242,250,244,.66)}#outlineToggle{padding:9px 12px}}
 </style>
 <header><section><svg viewBox="0 0 32 34" width="30"><path d="M15 32Q18 19 7 9Q16 21 25 10" stroke="#163" fill="none" stroke-width="2"/><path d="M14 21Q1 20 1 3Q16 6 14 21" fill="#346e51"/><path d="M17 21Q16 4 31 3Q32 18 17 21" fill="#91ae6a"/></svg><h1>Knowledge Tree</h1><small>JINGYU / 3D</small></section>
-<section><button id="back">Back</button><button id="home">Full View</button><button hidden id="open">Open MD</button><input id="file" hidden type="file" accept=".md"><button hidden id="add">Add Child</button><button hidden id="edit">Edit</button><button hidden id="undo">Undo</button><button hidden id="save">Save</button></section></header>
+<section><button id="back">Back</button><button id="home">Full View</button><button hidden id="reconnect">Reconnect</button><button hidden id="open">Open MD</button><input id="file" hidden type="file" accept=".md"><button hidden id="add">Add Child</button><button hidden id="edit">Edit</button><button hidden id="undo">Undo</button><button hidden id="save">Save</button></section></header>
 <nav id="trail"></nav>
-<main><canvas id="view"></canvas><div id="tags"></div></main>
+<main>
+<aside id="outline" aria-label="Tree outline">
+<button id="outlineToggle" type="button" aria-controls="outlineList" aria-expanded="true">
+<svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h13M3 6v9h4M3 9h4m3 0h6m-6 6h6"/></svg>
+Outline <span id="nodeCount"></span></button>
+<div id="outlineList"></div>
+</aside>
+<div id="scene"><canvas id="view"></canvas><div id="tags"></div></div>
+</main>
 <footer><span id="info"></span><span id="tips">Drag to rotate · Scroll to zoom · Click to explore</span><section><button id="out" aria-label="Zoom out" title="Zoom out">−</button><button id="in" aria-label="Zoom in" title="Zoom in">+</button></section></footer>
 <dialog id="box"><form id="form">
 <strong id="headline"></strong><input id="field" required autocomplete="off" aria-label="Node name" placeholder="Enter a node name">
@@ -51,6 +96,77 @@ const {cos,sin,PI,hypot,min,max}=Math
 let root,all,parts,sel,W,H,yaw,pitch,zoom,centre,drag,ticket=0,items
 const local=location.protocol==='file:'&&window.top===window
 let doc='',baseline='',fileHandle,undoList=[],busy=false,delay,frame,source
+const outline=$('outline'),outlineList=$('outlineList'),toggle=$('outlineToggle')
+const narrow=window.matchMedia('(max-width:760px)')
+let activePath=[]
+function showCurrent(){
+ if(outlineList.hidden||!sel?.entry||sel.entry.offsetParent===null)return
+ const box=outlineList.getBoundingClientRect(),row=sel.entry.getBoundingClientRect()
+ if(row.top<box.top+6)outlineList.scrollTop+=row.top-box.top-6
+ else if(row.bottom>box.bottom-6)outlineList.scrollTop+=row.bottom-box.bottom+6
+}
+function foldOutline(fold){
+ outline.classList.toggle('folded',fold)
+ outlineList.hidden=fold
+ toggle.setAttribute('aria-expanded',String(!fold))
+ toggle.title=fold?'Show outline':'Hide outline'
+ resize()
+}
+toggle.onclick=()=>foldOutline(!outlineList.hidden)
+narrow.addEventListener('change',()=>foldOutline(narrow.matches))
+function buildOutline(){
+ activePath=[]
+ $('nodeCount').textContent=all.length
+ function list(nodes){
+  const ul=document.createElement('ul')
+  for(const n of nodes){
+   const li=document.createElement('li'),btn=document.createElement('button')
+   n.entry=btn
+   btn.textContent=n.label
+   if(n.kids.length)btn.classList.add('branch')
+   bind(btn,n)
+   btn.onclick=()=>{
+    if(narrow.matches){foldOutline(true);toggle.focus({preventScroll:true})}
+    choose(n)
+   }
+   if(n.kids.length){
+    const row=document.createElement('div'),arrow=document.createElement('button')
+    const children=list(n.kids)
+    row.classList.add('outlineRow')
+    arrow.classList.add('disclosure')
+    arrow.type='button'
+    children.id='children-'+n.id
+    arrow.setAttribute('aria-controls',children.id)
+    n.expand=open=>{
+     children.hidden=!open
+     arrow.setAttribute('aria-expanded',String(open))
+     arrow.title=(open?'Collapse ':'Expand ')+n.label
+     arrow.setAttribute('aria-label',arrow.title)
+    }
+    arrow.onclick=()=>n.expand(children.hidden)
+    n.expand(true)
+    row.append(btn,arrow)
+    li.append(row,children)
+   }else li.append(btn)
+   ul.append(li)
+  }
+  return ul
+ }
+ outlineList.replaceChildren(list([root]))
+}
+function markCurrent(path){
+ for(const p of activePath){
+  p.entry.removeAttribute('aria-current')
+  p.entry.classList.remove('ancestor')
+ }
+ activePath=path
+ for(const p of path){
+  if(p!==sel)p.entry.classList.add('ancestor')
+  if(p.expand)p.expand(true)
+ }
+ sel.entry.setAttribute('aria-current','true')
+ showCurrent()
+}
 function load(md,name,index=0){
  let row=-1
  let a=[],stack=[]
@@ -69,6 +185,7 @@ function load(md,name,index=0){
  doc=md;source=name;root=a[0];all=a;parts=[]
  for(let n of a.slice().reverse())n.mass=1+n.kids.reduce((v,k)=>v+k.mass,0)
  grow(root,[0,0,0],0,0)
+ buildOutline()
  choose(a[index]||root,false);syncBar()
  return true
 }
@@ -108,18 +225,21 @@ function choose(n,animate=true){
  clearTimeout(delay);cancelAnimationFrame(frame)
  const last=centre,prev=yaw,oldZ=zoom,oldP=pitch
  drag=null;sel=n;ticket++
- $('tips').textContent=n.p?'Click a branch to explore · Click empty space to go back':overviewTips
+ $('tips').textContent=!n.p?overviewTips:n.kids.length?'Click a branch to explore · Click empty space to go back':'Click empty space to go back'
  $('add').disabled=n.level>=6||busy
  $('trail').replaceChildren();$('tags').replaceChildren()
  let path=[]
  for(let p=n;p;p=p.p)path.unshift(p)
+ markCurrent(path)
  for(let p of path){
   let b=document.createElement('button');b.textContent=p.label;bind(b,p)
   if(p.p)$('trail').append('›')
   $('trail').append(b)
  }
- items=n.kids.map(k=>{
+ const labels=n.kids.length?n.kids:[n]
+ items=labels.map(k=>{
   let b=document.createElement('button');b.textContent=k.label;b.title=k.label
+  if(k===n)b.classList.add('terminal')
   b.style.setProperty('--ink',k.kids.length?'#26724c':'#91af54')
   bind(b,k);$('tags').append(b);return {b,k}
  })
@@ -168,14 +288,28 @@ function draw(){
   c.restore()
  }
  const placed=[]
+ const panelRight=outline.offsetLeft+outline.offsetWidth
+ const panelBottom=outline.offsetTop+outline.offsetHeight
+ const left=outlineList.hidden||narrow.matches?0:panelRight+4
+ const available=W-left
  for(let o of items){
   let [x,y]=project(o.k.pos),b=o.b
-  b.style.maxWidth=Math.min(255,W*.46)+'px'
-  let w=b.offsetWidth/2+8,u=max(w,min(W-w,x+(x<W/2?-1:1)*(w+15))),v=max(23,min(H-23,y-12))
-  scan:for(const side of [u,W-u]){
-   for(let j=0;j<items.length*2+1;j++){
-   let yy=v+(j%2?1:-1)*Math.ceil(j/2)*41
-   if(yy>21&&yy<H-21&&!placed.some(a=>Math.abs(a.u-side)<a.w+w&&Math.abs(a.v-yy)<41)){v=yy;u=side;break scan}
+  const terminal=o.k===sel
+  b.style.maxWidth=(terminal?min(320,available-24):min(255,available*.46))+'px'
+  const w=b.offsetWidth/2+8,h=b.offsetHeight/2+4
+  const direction=x<(W+left)/2?-1:1
+  let u=max(left+w,min(W-w,x+direction*(w+15))),v=max(h,min(H-h,y-12))
+  if(terminal){
+   // Keep the full name close to its leaf, even when the outline is open.
+   u=max(left+w,min(W-w,x))
+   v=max(h,min(H-h,y-h-min(s*.85,H*.23)))
+  }
+  scan:for(const side of [u,W+left-u]){
+   for(let j=0;j<items.length*2+5;j++){
+    const yy=v+(j%2?1:-1)*Math.ceil(j/2)*41
+    if(yy<h||yy>H-h)continue
+    if(outlineList.hidden&&side-w<panelRight&&yy-h<panelBottom)continue
+    if(!placed.some(a=>Math.abs(a.u-side)<a.w+w&&Math.abs(a.v-yy)<41)){v=yy;u=side;break scan}
    }
   }
   placed.push({u,v,w});b.style.left=u+'px';b.style.top=v+'px'
@@ -186,7 +320,7 @@ function draw(){
 function resize(){
  const d=min(2,window.devicePixelRatio||1)
  W=cv.clientWidth;H=cv.clientHeight
- cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);if(root)draw()
+ cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);if(root){draw();showCurrent()}
 }
 function scale(f){cancelAnimationFrame(frame);zoom=max(.45,min(4,zoom*f));draw()}
 // The background is CSS. Only the tree, its shadow and guide lines paint canvas pixels.
@@ -231,7 +365,7 @@ function syncBar(msg){
  $('info').textContent=msg||((local?(dirty?'● Unsaved':source)+' · ':'')+branchCount)
  $('save').disabled=busy||!dirty
  $('undo').disabled=busy||!undoList.length
- $('open').disabled=$('edit').disabled=busy
+ $('reconnect').disabled=$('open').disabled=$('edit').disabled=busy
  $('add').disabled=busy||sel.level>=6
 }
 function bind(b,n){
@@ -303,11 +437,56 @@ async function pick(){
  if(h.name!=='knowledge.md')throw Error('Select the file named knowledge.md.')
  return h
 }
+// Store only the user's file handle, scoped to this local tree's path.
+async function linkedFile(handle){
+ const db=await new Promise((resolve,reject)=>{
+  const req=indexedDB.open('knowledge-tree-links',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('files')
+  req.onsuccess=()=>resolve(req.result)
+  req.onerror=req.onblocked=()=>reject(new Error('File links unavailable'))
+ })
+ try{
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('files',handle?'readwrite':'readonly')
+   const files=tx.objectStore('files')
+   const req=handle?files.put(handle,location.pathname):files.get(location.pathname)
+   tx.oncomplete=()=>resolve(req.result)
+   tx.onabort=()=>reject(tx.error)
+  })
+ }finally{db.close()}
+}
+async function remember(handle){
+ $('reconnect').hidden=true
+ try{await linkedFile(handle);return true}
+ catch{return false}
+}
+async function restoreLocal(reconnect){
+ if(!local||busy)return
+ if(doc!==baseline&&!confirm('Discard unsaved changes and reload knowledge.md?'))return
+ busy=true;syncBar('Opening knowledge.md…')
+ let status
+ try{
+  const h=reconnect||await linkedFile()
+  if(!h){status='Local snapshot · Choose Open MD to link knowledge.md';return}
+  if(h.kind!=='file'||h.name!=='knowledge.md')throw Error()
+  const access=reconnect?await h.requestPermission({mode:'read'}):await h.queryPermission({mode:'read'})
+  if(access!=='granted'){
+   $('reconnect').hidden=access!=='prompt'
+   $('reconnect').onclick=()=>restoreLocal(h)
+   status=access==='prompt'?'Local snapshot · Reconnect to load knowledge.md':'Access denied · Use Open MD to choose knowledge.md'
+   return
+  }
+  if(!await read(await h.getFile(),h))throw Error()
+ }catch{
+  $('reconnect').hidden=true
+  status='Could not reopen knowledge.md · Use Open MD'
+ }finally{busy=false;syncBar(status)}
+}
 async function read(f,h){
  const data=await f.text()
- if(load(data,f.name)){
-  baseline=data;fileHandle=h;undoList=[];syncBar()
- }
+ if(!load(data,f.name))return false
+ baseline=data;fileHandle=h;undoList=[];$('reconnect').hidden=true;syncBar()
+ return true
 }
 async function save(){
  if(!local||busy||doc===baseline)return
@@ -330,7 +509,8 @@ async function save(){
   const w=await h.createWritable()
   await w.write(doc);await w.close()
   if(await (await h.getFile()).text()!==doc)throw Error('The saved file differs from your edits. Check knowledge.md.')
-  fileHandle=h;baseline=doc;source=h.name;message='✓ Saved knowledge.md'
+  fileHandle=h;baseline=doc;source=h.name
+  message=await remember(h)?'✓ Saved knowledge.md':'Saved · Use Open MD next time'
  }catch(e){if(e.name!=='AbortError')alert(e.message)}
  finally{busy=false;syncBar(message)}
 }
@@ -340,8 +520,13 @@ if(local){
  $('open').onclick=async()=>{
   if(doc!==baseline&&!confirm('Discard unsaved changes and open a file?'))return
   if(!window.showOpenFilePicker)return $('file').click()
-  try{const h=await pick();await read(await h.getFile(),h)}
-  catch(e){if(e.name!=='AbortError')alert(e.message)}
+  busy=true;syncBar('Opening knowledge.md…')
+  let status
+  try{
+   const h=await pick()
+   if(await read(await h.getFile(),h)&&!await remember(h))status='Opened · Use Open MD next time'
+  }catch(e){if(e.name!=='AbortError')alert(e.message)}
+  finally{busy=false;syncBar(status)}
  }
  $('file').onchange=async e=>{const f=e.target.files[0];if(f)await read(f,null);e.target.value=''}
  $('edit').onclick=()=>editNode(sel)
@@ -359,6 +544,7 @@ if(local){
 }
 window.onkeydown=e=>{
  if(box.open)return
+ if(e.key==='Escape'&&narrow.matches&&!outlineList.hidden){foldOutline(true);toggle.focus();return}
  if(e.key==='Escape')choose(sel.p||root)
  if(!local||!(e.ctrlKey||e.metaKey))return
  const key=e.key.toLowerCase()
@@ -369,7 +555,8 @@ window.onkeydown=e=>{
 const overviewTips=$('tips').textContent
 baseline=snapshot
 window.onresize=resize
-resize();load(snapshot,'Local snapshot')
+foldOutline(narrow.matches);load(snapshot,'Local snapshot')
+if(local&&window.showOpenFilePicker)restoreLocal()
 if(/^https?:$/.test(location.protocol)){
  fetch('./knowledge.md',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()})
  .then(md=>{if(ticket===1)load(md,'knowledge.md')}).catch(()=>$('info').textContent='Could not load knowledge.md. Showing the saved snapshot.')
