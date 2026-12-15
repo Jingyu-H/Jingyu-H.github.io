@@ -70,6 +70,46 @@ main{--rail:clamp(226px,23vw,300px)}
 #tags button.terminal{width:max-content;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;background:#1e503c;color:white;border-color:#ffffffb8;border-radius:15px;box-shadow:0 4px 20px #163c2926}
 #tags button.terminal:before{background:#cef099}
 @media(max-width:760px){#outline{inset:8px auto 8px 8px;width:min(82vw,290px);background:rgba(242,250,244,.66)}#outlineToggle{padding:9px 12px}}
+/* Tree Hollow: preview locally, submit from the web page. */
+#hollow{position:absolute;z-index:3;top:14px;right:14px;display:flex;flex-direction:column;width:min(292px,calc(100% - 28px));max-height:calc(100% - 28px);border:1px solid #29573728;border-radius:17px;background:rgba(251,253,247,.9);backdrop-filter:blur(12px);box-shadow:0 10px 32px #153a2512;overflow:hidden}
+#hollow.closed{width:auto;border-radius:13px}
+#hollow [hidden]{display:none}
+#hollowToggle{border:0;background:transparent;display:flex;align-items:center;gap:9px;padding:10px 13px;font-weight:650;text-align:left;color:#1e503c;white-space:nowrap}
+#hollowToggle:hover{background:#e8f1e6}
+#hollowToggle:after{content:'−';margin-left:auto;line-height:23px;width:23px;text-align:center;border-radius:7px;background:#285f4212;font-size:17px}
+.closed #hollowToggle:after{content:'+'}
+#hollowToggle svg{flex:none}
+#hollowBody{overflow:auto;overscroll-behavior:contain;border-top:1px solid #22573d19;padding:14px 16px 16px;scrollbar-width:thin;font-size:13px;line-height:1.45}
+#hollowBody p{margin:0}
+#hollowBody h2{font:600 19px/1.25 Georgia,serif;margin:0 0 10px}
+#hollowPath{display:block;color:#366649;line-height:1.4;background:#e7f1e5;border-radius:8px;padding:7px 9px;font-size:12px;overflow-wrap:anywhere}
+#hollowBody label{display:block;padding:0;border:0;background:transparent;margin:12px 0 5px;color:#234835;font-weight:600}
+#hollowBody input,#hollowBody textarea{display:block;width:100%;border:1px solid #cadbcd;background:#ffffffde;color:inherit;font:inherit;line-height:1.45;border-radius:9px;padding:9px 10px;resize:vertical}
+#hollowBody textarea{min-height:68px;max-height:165px}
+#hollowBody input:focus,#hollowBody textarea:focus{outline:2px solid #457f55;outline-offset:1px}
+#hollowBody .hint{font-size:12px;font-weight:400;color:#5a7265}
+#hollowBody .notice{font-size:12px;color:#516359;margin-top:10px}
+#hollowBody .primary{background:#20533e;color:white;border:0;border-radius:9px;font-weight:600}
+#hollowBody .primary:hover{background:#163e2d}
+#hollowPreview{margin-top:12px;width:100%;padding:10px 8px}
+#suggestionText{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;background:white;border:1px solid #d6e4d8;margin:12px 0;padding:12px;border-radius:10px}
+#hollowBody .buttons{display:flex;flex-wrap:wrap;gap:8px}
+#hollowBody .buttons button{flex:auto}
+#sendIdea{width:100%;margin-top:10px;padding:10px 12px}
+#hollowNotice a{color:#25573f;text-underline-offset:2px}
+#sendStatus:empty,#copyStatus:empty{display:none}
+#hollowBody #sendStatus:not(:empty){margin-top:10px;padding:9px 10px;border-radius:9px;background:#e1f1e3;color:#204e32}
+#hollowBody #sendStatus[data-state="error"]{color:#872b22;background:#fff0eb}
+#hollowBody #sendStatus[data-state="pending"]{color:#734b0e;background:#fff5d7}
+#hollowBody #copyStatus{color:#285739;margin-top:6px;font-size:12px}
+@media(max-width:760px){
+ #hollow{top:8px;right:8px;width:min(306px,calc(100% - 16px));max-height:calc(100% - 16px);background:#fbfdf9f7}
+ #hollowToggle{padding:8px 10px;gap:6px}
+ #hollowBody input,#hollowBody textarea{font-size:16px}
+ #outline:not(.folded)~#hollow.closed{visibility:hidden}
+ main:has(#hollow:not(.closed)) #outline.folded{visibility:hidden}
+}
+@media(max-width:350px){#hollowToggle svg{display:none}#hollowToggle,#outlineToggle{gap:5px;padding:7px 8px}}
 </style>
 <header><section><svg viewBox="0 0 32 34" width="30"><path d="M15 32Q18 19 7 9Q16 21 25 10" stroke="#163" fill="none" stroke-width="2"/><path d="M14 21Q1 20 1 3Q16 6 14 21" fill="#346e51"/><path d="M17 21Q16 4 31 3Q32 18 17 21" fill="#91ae6a"/></svg><h1>Knowledge Tree</h1><small>JINGYU / 3D</small></section>
 <section><button id="back">Back</button><button id="home">Full View</button><button hidden id="reconnect">Reconnect</button><button hidden id="open">Open MD</button><input id="file" hidden type="file" accept=".md"><button hidden id="add">Add Child</button><button hidden id="edit">Edit</button><button hidden id="undo">Undo</button><button hidden id="save">Save</button></section></header>
@@ -80,6 +120,37 @@ main{--rail:clamp(226px,23vw,300px)}
 <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h13M3 6v9h4M3 9h4m3 0h6m-6 6h6"/></svg>
 Outline <span id="nodeCount"></span></button>
 <div id="outlineList"></div>
+</aside>
+<aside id="hollow" class="closed" aria-label="Tree Hollow">
+<button type="button" id="hollowToggle" aria-expanded="false" aria-controls="hollowBody">
+ <svg width="25" height="25" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+  <path d="M15 4C6 2 1 11 3 20s14 13 22 6 5-19-4-20" fill="#e0edda"/>
+  <path d="M13 9C5 10 5 22 13 25c11 4 17-11 8-15M16 15C10 14 10 22 16 22s7-8 1-10" stroke-linecap="round"/>
+  <path d="M16 13Q15 2 27 2Q26 12 16 13Z" stroke="#547f44" fill="#90b575"/>
+ </svg>
+ Tree Hollow
+</button>
+<div id="hollowBody" hidden>
+ <h2>Suggest a concept</h2>
+ <p id="hollowLabel" class="hint">Selected branch</p>
+ <output id="hollowPath"></output>
+ <form id="hollowForm" method="post">
+  <input id="hollowHoney" name="_honey" hidden type="text" autocomplete="off" tabindex="-1" aria-hidden="true">
+  <label for="concept">Concept</label>
+  <input id="concept" name="concept" required maxlength="100" placeholder="e.g. GW approximation" autocomplete="off">
+  <label for="why">Why add it? <span class="hint">(optional)</span></label>
+  <textarea id="why" name="message" rows="3" maxlength="500" placeholder="How does it fit this branch?"></textarea>
+  <button id="hollowPreview" class="primary" type="submit">Preview suggestion</button>
+ </form>
+ <div id="hollowReview" hidden>
+  <div id="suggestionText" tabindex="0"></div>
+  <div class="buttons"><button type="button" id="revise">Edit</button><button type="button" id="copyIdea">Copy text</button></div>
+  <button type="button" class="primary" id="sendIdea" aria-describedby="hollowNotice">Submit</button>
+  <p role="status" aria-live="polite" id="sendStatus"></p>
+  <p role="status" id="copyStatus"></p>
+ </div>
+ <p class="notice" id="hollowNotice">No name or email required. <a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener noreferrer">FormSubmit</a> forwards your suggestion to Jingyu. Please omit personal details.</p>
+</div>
 </aside>
 <div id="scene"><canvas id="view"></canvas><div id="tags"></div></div>
 </main>
@@ -99,6 +170,123 @@ let doc='',baseline='',fileHandle,undoList=[],busy=false,delay,frame,source
 const outline=$('outline'),outlineList=$('outlineList'),toggle=$('outlineToggle')
 const narrow=window.matchMedia('(max-width:760px)')
 let activePath=[]
+const hollow=$('hollow'),hollowBody=$('hollowBody'),hollowToggle=$('hollowToggle')
+const suggestion=$('hollowForm'),concept=$('concept'),reason=$('why'),review=$('hollowReview')
+const roomy=window.matchMedia('(min-width:1040px) and (min-height:620px)')
+function setHollow(open){
+ hollowBody.hidden=!open
+ hollow.classList.toggle('closed',!open)
+ hollowToggle.setAttribute('aria-expanded',String(open))
+ hollowToggle.title=open?'Close Tree Hollow':'Suggest a concept'
+ if(open&&!roomy.matches&&!outlineList.hidden)foldOutline(true)
+ if(root)draw()
+}
+hollowToggle.onclick=()=>setHollow(hollowBody.hidden)
+roomy.addEventListener('change',()=>setHollow(roomy.matches&&!concept.value&&!reason.value))
+const canSend=/^https?:$/.test(location.protocol)
+const sendIdea=$('sendIdea'),sendStatus=$('sendStatus'),revise=$('revise')
+const formEndpoint='https://formsubmit.co/ajax/jingyu.he@connect.polyu.hk'
+let sending=false,submitted=false,reviewedIdea
+if(!canSend){
+ sendIdea.disabled=true
+ $('hollowNotice').textContent='Local preview only. Open the published tree to submit a suggestion.'
+}
+function currentBranch(){
+ return activePath.slice(1).map(p=>p.label).join(' › ')||'Full tree'
+}
+function syncSuggestion(){
+ if(!review.hidden)return
+ $('hollowPath').textContent=currentBranch()
+}
+function deliveryNote(text,state){
+ sendStatus.textContent=text
+ sendStatus.dataset.state=state
+}
+concept.oninput=()=>concept.setCustomValidity('')
+suggestion.onsubmit=e=>{
+ e.preventDefault()
+ if(sending||submitted||suggestion.hidden)return
+ const title=concept.value.trim()
+ if(!title){
+  concept.setCustomValidity('Enter a concept to preview.')
+  concept.reportValidity()
+  return
+ }
+ // Review the same branch and text that will be sent, even if the tree moves.
+ reviewedIdea={concept:title,branch:currentBranch(),reason:reason.value.trim()}
+ $('hollowLabel').textContent='Branch for this suggestion'
+ $('hollowPath').textContent=reviewedIdea.branch
+ $('suggestionText').textContent=[title,'Branch: '+reviewedIdea.branch,reviewedIdea.reason].filter(Boolean).join('\n\n')
+ $('copyStatus').textContent=''
+ deliveryNote('','')
+ suggestion.hidden=true;review.hidden=false
+ hollowBody.scrollTop=0
+ $('suggestionText').focus({preventScroll:true})
+}
+revise.onclick=()=>{
+ if(sending)return
+ if(submitted){concept.value='';reason.value=''}
+ submitted=false;reviewedIdea=null
+ sendIdea.hidden=false;sendIdea.disabled=!canSend;sendIdea.textContent='Submit'
+ revise.textContent='Edit'
+ $('hollowLabel').textContent='Selected branch'
+ $('suggestionText').textContent='';$('copyStatus').textContent=''
+ deliveryNote('','')
+ review.hidden=true;suggestion.hidden=false;syncSuggestion();concept.focus()
+}
+sendIdea.onclick=async()=>{
+ if(!canSend||!reviewedIdea||review.hidden||sending||submitted)return
+ if($('hollowHoney').value)return
+ sending=true;sendIdea.disabled=true;revise.disabled=true
+ sendIdea.textContent='Sending…'
+ deliveryNote('','')
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),20000)
+ try{
+  const response=await fetch(formEndpoint,{
+   method:'POST',credentials:'omit',signal:controller.signal,
+   headers:{'Content-Type':'application/json',Accept:'application/json'},
+   body:JSON.stringify({
+    _subject:'Tree Hollow · New concept suggestion',
+    _url:location.origin+location.pathname,
+    _honey:'',
+    concept:reviewedIdea.concept,
+    branch:reviewedIdea.branch,
+    message:reviewedIdea.reason||'(No reason provided)'
+   })
+  })
+  const result=await response.json()
+  const activation=/activat|confirm (?:your|the) (?:form|email)|not (?:yet )?confirmed/i.test(result?.message||'')
+  if(activation){
+   deliveryNote('The site owner needs to confirm the inbox. Please do not resubmit.','pending')
+  }else if(response.ok&&(result?.success===true||result?.success==='true')){
+   deliveryNote('Thank you! FormSubmit accepted your suggestion.','accepted')
+  }else{
+   deliveryNote('FormSubmit could not accept this suggestion. Copy it or try again later.','error')
+   return
+  }
+  submitted=true
+  sendIdea.hidden=true
+  revise.textContent='New suggestion'
+ }catch{
+  deliveryNote('Submission could not be confirmed. Your text is still here. Copy it or try again later.','error')
+ }finally{
+  clearTimeout(timer)
+  sending=false;revise.disabled=false;sendIdea.disabled=submitted
+  sendIdea.textContent='Submit'
+  sendStatus.scrollIntoView?.({block:'nearest'})
+ }
+}
+$('copyIdea').onclick=async()=>{
+ const text=$('suggestionText').textContent
+ try{
+  await navigator.clipboard.writeText(text)
+  if(text===$('suggestionText').textContent)$('copyStatus').textContent='Copied to clipboard.'
+ }catch{
+  $('copyStatus').textContent='Select the suggestion above and copy it manually.'
+ }
+}
+setHollow(roomy.matches)
 function showCurrent(){
  if(outlineList.hidden||!sel?.entry||sel.entry.offsetParent===null)return
  const box=outlineList.getBoundingClientRect(),row=sel.entry.getBoundingClientRect()
@@ -106,6 +294,7 @@ function showCurrent(){
  else if(row.bottom>box.bottom-6)outlineList.scrollTop+=row.bottom-box.bottom+6
 }
 function foldOutline(fold){
+ if(!fold&&!roomy.matches&&!hollowBody.hidden)setHollow(false)
  outline.classList.toggle('folded',fold)
  outlineList.hidden=fold
  toggle.setAttribute('aria-expanded',String(!fold))
@@ -231,6 +420,7 @@ function choose(n,animate=true){
  let path=[]
  for(let p=n;p;p=p.p)path.unshift(p)
  markCurrent(path)
+ syncSuggestion()
  for(let p of path){
   let b=document.createElement('button');b.textContent=p.label;bind(b,p)
   if(p.p)$('trail').append('›')
@@ -291,23 +481,27 @@ function draw(){
  const panelRight=outline.offsetLeft+outline.offsetWidth
  const panelBottom=outline.offsetTop+outline.offsetHeight
  const left=outlineList.hidden||narrow.matches?0:panelRight+4
- const available=W-left
+ const hollowEdge=hollow.offsetLeft-6
+ const hollowBottom=hollow.offsetTop+hollow.offsetHeight+4
+ const right=!hollowBody.hidden&&hollowEdge-left>=385?hollowEdge:W
+ const available=right-left
  for(let o of items){
   let [x,y]=project(o.k.pos),b=o.b
   const terminal=o.k===sel
   b.style.maxWidth=(terminal?min(320,available-24):min(255,available*.46))+'px'
   const w=b.offsetWidth/2+8,h=b.offsetHeight/2+4
-  const direction=x<(W+left)/2?-1:1
-  let u=max(left+w,min(W-w,x+direction*(w+15))),v=max(h,min(H-h,y-12))
+  const direction=x<(right+left)/2?-1:1
+  let u=max(left+w,min(right-w,x+direction*(w+15))),v=max(h,min(H-h,y-12))
   if(terminal){
    // Keep the full name close to its leaf, even when the outline is open.
-   u=max(left+w,min(W-w,x))
+   u=max(left+w,min(right-w,x))
    v=max(h,min(H-h,y-h-min(s*.85,H*.23)))
   }
-  scan:for(const side of [u,W+left-u]){
+  scan:for(const side of [u,right+left-u]){
    for(let j=0;j<items.length*2+5;j++){
     const yy=v+(j%2?1:-1)*Math.ceil(j/2)*41
     if(yy<h||yy>H-h)continue
+    if(hollowBody.hidden&&side+w>hollowEdge&&yy-h<hollowBottom)continue
     if(outlineList.hidden&&side-w<panelRight&&yy-h<panelBottom)continue
     if(!placed.some(a=>Math.abs(a.u-side)<a.w+w&&Math.abs(a.v-yy)<41)){v=yy;u=side;break scan}
    }
@@ -544,6 +738,10 @@ if(local){
 }
 window.onkeydown=e=>{
  if(box.open)return
+ if(e.target?.closest?.('#hollow')){
+  if(e.key==='Escape'&&!hollowBody.hidden){setHollow(false);hollowToggle.focus()}
+  return
+ }
  if(e.key==='Escape'&&narrow.matches&&!outlineList.hidden){foldOutline(true);toggle.focus();return}
  if(e.key==='Escape')choose(sel.p||root)
  if(!local||!(e.ctrlKey||e.metaKey))return

@@ -216,6 +216,16 @@
             color: #888;
             margin-bottom: 4px;
         }
+        .entry-content a.mentor {
+            color: #4358ac;
+            text-decoration: underline;
+            text-decoration-color: #4358ac55;
+            text-underline-offset: 3px;
+        }
+        .entry-content a.mentor:hover, .entry-content a.mentor:focus-visible {
+            color: #2d3d83;
+            text-decoration-color: currentColor;
+        }
         .entry-content p {
             font-size: 0.95em;
             color: #555;
@@ -320,7 +330,7 @@
             <a href="#" onclick="showPage('autherlinker', this, event)">autherlinker</a>
             <a href="#" onclick="showPage('journaltaste', this, event)">journaltaste</a>
             <a href="#" onclick="showPage('daily-arxiv', this, event)">Daily arXiv</a>
-            <a href="#knowledge" onclick="showPage('knowledge', this, event)">Knowledge</a>
+            <a href="#knowledge" onclick="showPage('knowledge', this, event)">Tree</a>
         </div>
 
         <!-- ====== About 页面 ====== -->
@@ -338,8 +348,8 @@
                     <div class="entry-content">
                         <h3>HK POLYU</h3>
                         <div class="meta">PhD · Applied Physics · 2022 - Now</div>
-                        <p>Supervisor: Prof. YANG Ming</p>
-                        <p>Co-supervisor: Prof. LOH Kian-Ping</p>
+                        <p>Supervisor: <a class="mentor" href="https://www.polyu.edu.hk/pm/people/academic-staff/prof-yang-ming/" target="_blank" rel="noopener noreferrer">Prof. YANG Ming</a></p>
+                        <p>Co-supervisor: <a class="mentor" href="https://chemistry.nus.edu.sg/people/loh-kian-ping/" target="_blank" rel="noopener noreferrer">Prof. LOH Kian-Ping</a></p>
                     </div>
                 </div>
 
@@ -348,8 +358,8 @@
                     <div class="entry-content">
                         <h3>NUS</h3>
                         <div class="meta">MSc · Physics · 2021 - 2022</div>
-                        <p>Supervisor: Prof. FENG Yuan-Ping</p>
-                        <p>Co-supervisor: Dr. ZHOU Jun</p>
+                        <p>Supervisor: <a class="mentor" href="https://www.physics.nus.edu.sg/faculty/feng-yuan-ping/" target="_blank" rel="noopener noreferrer">Prof. FENG Yuan-Ping</a></p>
+                        <p>Co-supervisor: <a class="mentor" href="https://scholar.google.com/citations?user=T_vrOdoAAAAJ&amp;hl=en" target="_blank" rel="noopener noreferrer">Dr. ZHOU Jun</a></p>
                     </div>
                 </div>
 
